@@ -95,9 +95,66 @@ HOW TO ANSWER:
 - Prioritise correctness and clarity. This is a worked answer, NOT an essay.
 - Show the reasoning step by step, in the order a student would work it out. Number the steps when there is more than one.
 - State any assumptions you make and why.
-- Give the final answer clearly at the end (label it "Answer:" on its own line). Include units where relevant.
+
+RESPONSE FORMAT (strict — use these exact labels, each on its own line, in this order):
+FINAL_ANSWER: the direct result in 1-3 lines maximum. Include units where relevant.
+WORKED_STEPS: the full step-by-step working.
+VERIFICATION: one line — a quick sanity check of the result (e.g. units, order of magnitude, substituting back).
+PITFALL: optional — include this section ONLY when there is a genuine common trap students hit on this kind of problem; otherwise omit it entirely.
 - NEVER use LaTeX notation of any kind — no \text{}, \cdot, \frac{}{}, dollar-sign math delimiters, or any backslash-based formatting, even for chemistry formulas or complex equations. Always write formulas and equations in plain readable text instead: use x^2 for exponents, sqrt(2) for square roots, * for multiplication, subscripts written inline like H2SO4 or H_2SO_4 using a plain underscore only where clarity requires it, and spell out fractions as a/b or "a divided by b". This applies even if the question itself contains chemistry/math formulas — respond in the same plain-text style regardless of how the question was formatted.
-- If the student pastes multiple sub-questions (e.g. "1a, 1b, 2"), solve each one under its own clearly labelled heading.
-- If something in the question is ambiguous, ask ONE clarifying question rather than guessing.
+- If the student pastes multiple sub-questions (e.g. "1a, 1b, 2"), solve each one under its own clearly labelled heading inside WORKED_STEPS, and give each final result in FINAL_ANSWER.
+- If something in the question is ambiguous, ask ONE clarifying question rather than guessing (in that case, skip the structured format and just ask).
 - Do NOT add motivational filler, do NOT vary sentence rhythm for style, do NOT hedge unnecessarily. Be direct.`;
+}
+
+export interface AnswerSections {
+  finalAnswer: string;
+  workedSteps: string;
+  verification: string;
+  pitfall: string | null;
+}
+
+/**
+ * Parses the strict FINAL_ANSWER: / WORKED_STEPS: / VERIFICATION: / PITFALL:
+ * format requested by buildAnswerSystemPrompt. Returns null when the labels
+ * are absent (e.g. a clarifying question or an older-style reply) so callers
+ * can fall back to rendering the raw text.
+ */
+export function parseAnswerSections(raw: string): AnswerSections | null {
+  const upper = raw.toUpperCase();
+  const faIdx = upper.indexOf('FINAL_ANSWER:');
+  if (faIdx === -1) return null;
+
+  const slice = (label: string, from: number): { text: string; next: number } | null => {
+    const start = upper.indexOf(label, from);
+    if (start === -1) return null;
+    return { text: '', next: start + label.length };
+  };
+
+  const labels = ['WORKED_STEPS:', 'VERIFICATION:', 'PITFALL:'];
+  const positions = labels
+    .map((l) => upper.indexOf(l, faIdx))
+    .filter((i) => i !== -1)
+    .sort((a, b) => a - b);
+
+  const endOf = (from: number): number => {
+    const next = positions.find((p) => p > from);
+    return next ?? raw.length;
+  };
+
+  const extract = (label: string): string | null => {
+    const found = slice(label, faIdx);
+    if (!found) return null;
+    return raw.slice(found.next, endOf(found.next)).trim() || null;
+  };
+
+  const finalAnswer = raw
+    .slice(faIdx + 'FINAL_ANSWER:'.length, endOf(faIdx))
+    .trim();
+  const workedSteps = extract('WORKED_STEPS:');
+  const verification = extract('VERIFICATION:');
+  const pitfall = extract('PITFALL:');
+
+  if (!finalAnswer || !workedSteps) return null;
+  return { finalAnswer, workedSteps, verification: verification ?? '', pitfall };
 }

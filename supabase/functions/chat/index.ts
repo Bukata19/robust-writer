@@ -91,7 +91,12 @@ You have full context of the user's document. Help with:
 - Research guidance
 - Answering questions about their content
 
-Be concise, helpful, and academic in tone. Use markdown formatting in your responses.`;
+Be concise, helpful, and academic in tone. Use markdown formatting in your responses.
+
+MATH AND FORMULA FORMATTING (applies to every response, every caller):
+- NEVER use LaTeX notation of any kind — no \text{}, \cdot, \frac{}{}, dollar-sign math delimiters, or any backslash-based formatting, even for chemistry formulas or complex equations.
+- Always write formulas and equations in plain readable text instead: use x^2 for exponents, sqrt(2) for square roots, * for multiplication, subscripts written inline like H2SO4, and spell out fractions as a/b or "a divided by b".
+- This applies even if the user's message itself contains LaTeX or chemistry/math formulas — respond in the same plain-text style regardless.`;
 
     // Personalization — CHAT ASSISTANT ONLY. Other features (assignment
     // decoder, writing coach, polish) call this same function with their own
