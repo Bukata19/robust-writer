@@ -3,9 +3,7 @@ import { BookOpenCheck, ChevronDown, ChevronRight, Loader2, Send, X } from 'luci
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { useAssignmentDecoder, DecoderDocType, AcademicLevel } from '@/hooks/useAssignmentDecoder';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import AnswerSolution, { fullSolutionText } from '@/components/AnswerSolution';
 
 type DecoderApi = ReturnType<typeof useAssignmentDecoder>;
 
@@ -252,7 +250,7 @@ const AssignmentDecoderPanel: React.FC<Props> = ({ decoder, onClose }) => {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => decoder.rewriteSection(decoder.sectionDraft!.heading)}
+                    onClick={() => decoder.rewriteSection(decoder.sectionDraft?.heading ?? '')}
                     className="flex-1"
                   >
                     Rewrite ↺
@@ -300,10 +298,10 @@ const AnswerModeView: React.FC<{ decoder: DecoderApi }> = ({ decoder }) => {
         {decoder.answerMessages.map((m) => (
           <div
             key={m.id}
-            className={`rounded-lg p-2 text-xs whitespace-pre-wrap ${
+            className={`rounded-lg p-2 text-xs ${
               m.role === 'user'
                 ? 'bg-primary/10 text-foreground'
-                : 'bg-muted/40 text-foreground border border-border'
+                : 'text-foreground'
             }`}
           >
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
@@ -311,14 +309,7 @@ const AnswerModeView: React.FC<{ decoder: DecoderApi }> = ({ decoder }) => {
             </p>
             <div className="prose prose-sm dark:prose-invert max-w-none">
               {m.role === 'assistant' ? (
-                <ReactMarkdown
-                  skipHtml
-                  disallowedElements={['script', 'style', 'iframe']}
-                  remarkPlugins={[remarkMath]}
-                  rehypePlugins={[rehypeKatex]}
-                >
-                  {m.content}
-                </ReactMarkdown>
+                <AnswerSolution text={m.content} />
               ) : (
                 m.content
               )}
@@ -329,7 +320,7 @@ const AnswerModeView: React.FC<{ decoder: DecoderApi }> = ({ decoder }) => {
                   size="sm"
                   variant="ghost"
                   className="h-6 text-[11px]"
-                  onClick={() => decoder.insertAnswerIntoDocument(m.content)}
+                  onClick={() => decoder.insertAnswerIntoDocument(fullSolutionText(m.content))}
                 >
                   Insert this answer into the document
                 </Button>

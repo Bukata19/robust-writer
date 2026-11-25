@@ -3,10 +3,9 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { logAiFailure } from '@/lib/aiErrors';
 import { AlignLeft, Copy, Check, Loader2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import { callDecoderChat } from '@/lib/decoderChat';
+import OpenInEditorModal from '@/components/OpenInEditorModal';
 
 // Matches the chat Edge Function's per-message cap (same limit as the other tools).
 const MAX_CHARS = 4000;
@@ -28,6 +27,7 @@ RULES:
  */
 const StandaloneSummarizer: React.FC = () => {
   const [input, setInput] = useState('');
+  const [editorModalOpen, setEditorModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -101,6 +101,7 @@ const StandaloneSummarizer: React.FC = () => {
         </p>
       </div>
 
+      <OpenInEditorModal open={editorModalOpen} onOpenChange={setEditorModalOpen} content={result ?? ''} suggestedTitleSource={result?.split(/(?<=[.!?])\s+/)[0] ?? ''} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ── INPUT ── */}
         <div className="surface-card p-4 flex flex-col">
@@ -181,6 +182,7 @@ const StandaloneSummarizer: React.FC = () => {
               )}
             </Button>
           </div>
+          {result && <Button variant="outline" size="sm" className="mb-3 self-start" onClick={() => setEditorModalOpen(true)}>Open in Editor</Button>}
           <div
             className="min-h-[260px] flex-1 rounded-lg border border-border bg-background p-3 text-sm text-foreground overflow-y-auto"
             aria-live="polite"
@@ -189,16 +191,7 @@ const StandaloneSummarizer: React.FC = () => {
             {loading ? (
               <span className="text-muted-foreground text-xs">Reading it through…</span>
             ) : result ? (
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                <ReactMarkdown
-                  skipHtml
-                  disallowedElements={['script', 'style', 'iframe']}
-                  remarkPlugins={[remarkMath]}
-                  rehypePlugins={[rehypeKatex]}
-                >
-                  {result}
-                </ReactMarkdown>
-              </div>
+              renderAiMarkdown(result)
             ) : (
               <span className="text-muted-foreground text-xs">
                 Your summary will appear here.

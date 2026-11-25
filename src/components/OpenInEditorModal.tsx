@@ -39,8 +39,8 @@ export function suggestTitle(text: string, max = TITLE_MAX): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return 'Untitled Document';
-  if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max);
+  if (clean.length < max) return clean;
+  const cut = clean.slice(0, max - 1);
   const lastSpace = cut.lastIndexOf(' ');
   return (lastSpace > 10 ? cut.slice(0, lastSpace) : cut).trim();
 }
@@ -71,6 +71,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** Raw generated text to seed both the suggested title and the document body. */
   content: string;
+  suggestedTitleSource?: string;
 }
 
 /**
@@ -78,7 +79,7 @@ interface Props {
  * (editable, auto-selected) title + document type, then creates the document
  * and navigates straight into the editor.
  */
-const OpenInEditorModal: React.FC<Props> = ({ open, onOpenChange, content }) => {
+const OpenInEditorModal: React.FC<Props> = ({ open, onOpenChange, content, suggestedTitleSource = content }) => {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [docType, setDocType] = useState<DocType>('general');
@@ -89,14 +90,14 @@ const OpenInEditorModal: React.FC<Props> = ({ open, onOpenChange, content }) => 
   // suggested title so the student can type a replacement immediately.
   useEffect(() => {
     if (!open) return;
-    setTitle(suggestTitle(content));
+    setTitle(suggestTitle(suggestedTitleSource));
     setDocType('general');
     const t = window.setTimeout(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     }, 50);
     return () => window.clearTimeout(t);
-  }, [open, content]);
+  }, [open, suggestedTitleSource]);
 
   const confirm = async () => {
     const finalTitle = title.trim() || 'Untitled Document';
@@ -127,7 +128,7 @@ const OpenInEditorModal: React.FC<Props> = ({ open, onOpenChange, content }) => 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-panel sm:max-w-md">
+      <DialogContent className="glass-panel sm:max-w-md" onOpenAutoFocus={(e) => { e.preventDefault(); inputRef.current?.focus(); inputRef.current?.select(); }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <PenLine className="w-4 h-4 text-primary" />
@@ -148,18 +149,17 @@ const OpenInEditorModal: React.FC<Props> = ({ open, onOpenChange, content }) => 
               ref={inputRef}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              maxLength={80}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               placeholder="Untitled Document"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-foreground block mb-1.5">
+            <label htmlFor="oie-type" className="text-xs font-medium text-foreground block mb-1.5">
               Document type
             </label>
             <Select value={docType} onValueChange={(v) => setDocType(v as DocType)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="oie-type" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

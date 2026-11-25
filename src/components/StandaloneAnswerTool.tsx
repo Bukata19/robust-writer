@@ -3,9 +3,8 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { logAiFailure } from '@/lib/aiErrors';
 import { BookOpenCheck, Copy, Check, Loader2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import AnswerSolution, { fullSolutionText } from '@/components/AnswerSolution';
+import OpenInEditorModal from '@/components/OpenInEditorModal';
 import { callDecoderChat, buildAnswerSystemPrompt, type AnswerLevel } from '@/lib/decoderChat';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -34,6 +33,8 @@ const StandaloneAnswerTool: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [editorModalOpen, setEditorModalOpen] = useState(false);
+  const [resultQuestion, setResultQuestion] = useState('');
 
   const charCount = input.length;
   const overLimit = charCount > MAX_CHARS;
@@ -82,6 +83,7 @@ const StandaloneAnswerTool: React.FC = () => {
       ]);
       if (!reply.trim()) throw new Error('Empty response');
       setResult(reply.trim());
+      setResultQuestion(question);
     } catch (err: any) {
       await logAiFailure('answer:tools', err);
       const msg = err?.message || 'Could not get an answer';
@@ -100,7 +102,7 @@ const StandaloneAnswerTool: React.FC = () => {
   const copy = async () => {
     if (!result) return;
     try {
-      await navigator.clipboard.writeText(result);
+      await navigator.clipboard.writeText(fullSolutionText(result));
       setCopied(true);
       toast.success('Copied to clipboard');
       window.setTimeout(() => setCopied(false), 1500);
@@ -121,6 +123,7 @@ const StandaloneAnswerTool: React.FC = () => {
         </p>
       </div>
 
+      <OpenInEditorModal open={editorModalOpen} onOpenChange={setEditorModalOpen} content={result ? fullSolutionText(result) : ''} suggestedTitleSource={resultQuestion} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ── INPUT ── */}
         <div className="surface-card p-4 flex flex-col">
@@ -202,27 +205,7 @@ const StandaloneAnswerTool: React.FC = () => {
         <div className="surface-card p-4 flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-foreground">Worked answer</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={copy}
-              disabled={!result}
-              aria-label="Copy answer to clipboard"
-              className="h-7 px-2 text-[11px]"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 mr-1" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 mr-1" />
-                  Copy
-                </>
-              )}
-            </Button>
+            {result && <Button variant="outline" size="sm" onClick={() => setEditorModalOpen(true)}>Open in Editor</Button>}
           </div>
           <div
             className="min-h-[260px] flex-1 rounded-lg border border-border bg-background p-3 text-sm text-foreground overflow-y-auto"
@@ -232,16 +215,7 @@ const StandaloneAnswerTool: React.FC = () => {
             {loading ? (
               <span className="text-muted-foreground text-xs">Working through it…</span>
             ) : result ? (
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                <ReactMarkdown
-                  skipHtml
-                  disallowedElements={['script', 'style', 'iframe']}
-                  remarkPlugins={[remarkMath]}
-                  rehypePlugins={[rehypeKatex]}
-                >
-                  {result}
-                </ReactMarkdown>
-              </div>
+              <AnswerSolution key={result} text={result} />
             ) : (
               <span className="text-muted-foreground text-xs">
                 Your step-by-step answer will appear here.

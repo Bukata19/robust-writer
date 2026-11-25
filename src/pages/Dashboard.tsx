@@ -39,15 +39,7 @@ import StandaloneAnswerTool from '@/components/StandaloneAnswerTool';
 import StandaloneFlashcards from '@/components/StandaloneFlashcards';
 import StandaloneSummarizer from '@/components/StandaloneSummarizer';
 
-type DocType =
-  | 'essay'
-  | 'research_paper'
-  | 'report'
-  | 'general'
-  | 'lab_report'
-  | 'literature_review'
-  | 'presentation_outline'
-  | 'reflective_journal';
+import { docTypeConfig, type DocType } from '@/lib/docTypes';
 
 // Static tab chrome config — module scope so it isn't reallocated per render.
 const TABS = [
@@ -73,62 +65,6 @@ interface Document {
 }
 
 // ── HELPERS ────────────────────────────────────────────────────────────────
-
-const docTypeConfig: Record<DocType, {
-  label: string;
-  description: string;
-  icon: React.ReactNode;
-  color: string;
-}> = {
-  essay: {
-    label: 'Essay',
-    description: 'Arguments & analysis',
-    icon: <FileText className="w-4 h-4" />,
-    color: 'text-primary',
-  },
-  research_paper: {
-    label: 'Research Paper',
-    description: 'Academic investigation',
-    icon: <BookOpen className="w-4 h-4" />,
-    color: 'text-primary',
-  },
-  report: {
-    label: 'Report',
-    description: 'Findings & recommendations',
-    icon: <ClipboardList className="w-4 h-4" />,
-    color: 'text-muted-foreground',
-  },
-  general: {
-    label: 'General',
-    description: 'Blank canvas',
-    icon: <PenLine className="w-4 h-4" />,
-    color: 'text-muted-foreground',
-  },
-  lab_report: {
-    label: 'Lab Report',
-    description: 'Experiment write-up',
-    icon: <FlaskConical className="w-4 h-4" />,
-    color: 'text-primary',
-  },
-  literature_review: {
-    label: 'Literature Review',
-    description: 'Sources by theme',
-    icon: <Library className="w-4 h-4" />,
-    color: 'text-primary',
-  },
-  presentation_outline: {
-    label: 'Presentation Outline',
-    description: 'Talk structure',
-    icon: <Presentation className="w-4 h-4" />,
-    color: 'text-muted-foreground',
-  },
-  reflective_journal: {
-    label: 'Reflective Journal',
-    description: 'Personal reflection',
-    icon: <NotebookPen className="w-4 h-4" />,
-    color: 'text-muted-foreground',
-  },
-};
 
 // Word count stored in localStorage by saveDocument in EditorPage
 const getWordCount = (id: string): number | null => {
@@ -724,12 +660,12 @@ const Dashboard: React.FC = () => {
                 className="w-full bg-card border border-border rounded-lg pl-9 pr-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none transition-shadow"
               />
             </div>
-            <div className="flex gap-1.5 flex-wrap">
+            <div className="flex gap-1.5 flex-nowrap overflow-x-auto scrollbar-dark w-full min-w-0 pb-1">
               {(['all', 'essay', 'research_paper', 'report', 'general', 'lab_report', 'literature_review', 'presentation_outline', 'reflective_journal'] as const).map((type) => (
                 <button
                   key={type}
                   onClick={() => setFilterType(type)}
-                  className={`focus-ring px-3 py-2 text-xs font-medium rounded-lg transition-all ${
+                  className={`focus-ring shrink-0 whitespace-nowrap px-3 py-2 text-xs font-medium rounded-lg transition-all motion-reduce:transition-none ${
                     filterType === type
                       ? 'bg-primary text-primary-foreground shadow-md'
                       : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30'
@@ -737,7 +673,7 @@ const Dashboard: React.FC = () => {
                 >
                   {type === 'all' ? 'All'
                     : type === 'research_paper' ? 'Research'
-                    : type.charAt(0).toUpperCase() + type.slice(1)}
+                    : docTypeConfig[type].label}
                 </button>
               ))}
             </div>
@@ -777,13 +713,13 @@ const Dashboard: React.FC = () => {
                   <div
                     key={doc.id}
                     onClick={() => !isRenaming && navigate(`/editor/${doc.id}?from=library`)}
-                    className={`surface-card ${isCompact ? 'p-3' : 'p-4'} card-hover-glow cursor-pointer group animate-fade-in transition-all hover:border-primary/40`}
+                    className={`surface-card min-h-[140px] flex flex-col ${isCompact ? 'p-3' : 'p-4'} card-hover-glow cursor-pointer group animate-fade-in transition-all hover:border-primary/40`}
                   >
                     {/* Top row: type + actions */}
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 pl-1.5 pr-2.5 py-1">
+                    <div className="flex items-start justify-between gap-1 mb-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 pl-1.5 pr-2.5 py-1 min-w-0">
                         <span className={config.color}>{config.icon}</span>
-                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                        <span className="text-[10px] font-medium text-muted-foreground">
                           {config.label}
                         </span>
                       </span>
@@ -862,7 +798,7 @@ const Dashboard: React.FC = () => {
                       </div>
                     ) : (
                       <h3
-                        className="font-medium text-foreground mb-2 truncate text-sm"
+                        className="font-medium text-foreground mb-2 break-words text-sm"
                         onDoubleClick={(e) => startRename(doc, e)}
                         title="Double-click to rename"
                       >
@@ -871,7 +807,7 @@ const Dashboard: React.FC = () => {
                     )}
 
                     {/* Bottom row: date + word count + badges */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center justify-between gap-2 flex-wrap mt-auto">
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                           <Clock className="w-3 h-3" />

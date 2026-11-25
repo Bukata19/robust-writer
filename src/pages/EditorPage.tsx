@@ -8,9 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import OfflineBadge from '@/components/OfflineBadge';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { cacheDocument, getCachedDocument, getLastCachedDocument, type CachedDoc } from '@/lib/offlineDocCache';
@@ -338,7 +336,8 @@ const ToolbarButton: React.FC<{ onClick: () => void; title: string; icon: React.
 const EditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
-  const cameFrom = searchParams.get('from') === 'library' ? 'library' : 'home';
+  const originTab = searchParams.get('from');
+  const cameFrom = originTab === 'library' || originTab === 'tools' ? originTab : 'home';
   const navigate = useNavigate();
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -1274,7 +1273,7 @@ usePageTitle(
             {chatMessages.map((m, i) => (
               <div key={i} className={`text-sm ${m.role === 'user' ? 'text-right' : 'text-left'} animate-fade-in`}>
                 <div className={`inline-block max-w-[90%] rounded-xl px-3 py-2 ${m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
-                  {m.role === 'assistant' ? <ReactMarkdown skipHtml disallowedElements={['script', 'style', 'iframe']} remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{m.content}</ReactMarkdown> : m.content}
+                  {m.role === 'assistant' ? renderAiMarkdown(m.content) : m.content}
                 </div>
               </div>
             ))}

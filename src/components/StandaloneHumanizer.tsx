@@ -4,9 +4,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { logAiFailure } from '@/lib/aiErrors';
 import { Wand2, Copy, Check, Loader2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 
 // Hard cap enforced by the humanizer Edge Function. Keep in lockstep with
 // the server so we never round-trip a request that will bounce.
@@ -274,16 +272,7 @@ const StandaloneHumanizer: React.FC = () => {
             {loading ? (
               <span className="text-muted-foreground text-xs">Rewriting your text…</span>
             ) : result ? (
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                <ReactMarkdown
-                  skipHtml
-                  disallowedElements={['script', 'style', 'iframe']}
-                  remarkPlugins={[remarkMath]}
-                  rehypePlugins={[rehypeKatex]}
-                >
-                  {result}
-                </ReactMarkdown>
-              </div>
+              renderAiMarkdown(result)
             ) : (
               <span className="text-muted-foreground text-xs">
                 The humanized version will appear here.

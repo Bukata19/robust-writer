@@ -3,10 +3,9 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { logAiFailure } from '@/lib/aiErrors';
 import { Layers, Copy, Check, Loader2, List as ListIcon, Brain, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import { callDecoderChat } from '@/lib/decoderChat';
+import OpenInEditorModal from '@/components/OpenInEditorModal';
 
 // Matches the chat Edge Function's per-message cap (same limit as the other tools).
 const MAX_CHARS = 4000;
@@ -51,18 +50,6 @@ function parseCards(raw: string): Card[] {
   return cards.filter((c) => c.q && c.a);
 }
 
-const md = (text: string) => (
-  <div className="prose prose-sm dark:prose-invert max-w-none">
-    <ReactMarkdown
-      skipHtml
-      disallowedElements={['script', 'style', 'iframe']}
-      remarkPlugins={[remarkMath]}
-      rehypePlugins={[rehypeKatex]}
-    >
-      {text}
-    </ReactMarkdown>
-  </div>
-);
 
 type ViewMode = 'list' | 'quiz';
 type Mark = 'correct' | 'incorrect' | undefined;
@@ -78,6 +65,7 @@ type Mark = 'correct' | 'incorrect' | undefined;
  */
 const StandaloneFlashcards: React.FC = () => {
   const [input, setInput] = useState('');
+  const [editorModalOpen, setEditorModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
@@ -208,6 +196,7 @@ const StandaloneFlashcards: React.FC = () => {
         </p>
       </div>
 
+      <OpenInEditorModal open={editorModalOpen} onOpenChange={setEditorModalOpen} content={cards.map(c => `Q: ${c.q}\nA: ${c.a}`).join('\n\n')} suggestedTitleSource={cards[0]?.q ?? ''} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ── INPUT ── */}
         <div className="surface-card p-4 flex flex-col">
@@ -264,12 +253,12 @@ const StandaloneFlashcards: React.FC = () => {
 
         {/* ── RESULT ── */}
         <div className="surface-card p-4 flex flex-col">
-          <div className="flex items-center justify-between mb-2 gap-2">
+          <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
             <span className="text-xs font-medium text-foreground">
               Flashcards{cards.length ? ` (${cards.length})` : ''}
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               {/* List / Quiz toggle — only shown once there are real cards */}
               {cards.length > 0 && (
                 <div className="flex items-center rounded-md border border-border p-0.5 mr-1">
@@ -328,6 +317,7 @@ const StandaloneFlashcards: React.FC = () => {
             </div>
           </div>
 
+          {cards.length > 0 && <Button variant="outline" size="sm" className="mb-3 self-start" onClick={() => setEditorModalOpen(true)}>Open in Editor</Button>}
           <div
             className="min-h-[260px] flex-1 rounded-lg border border-border bg-background p-3 text-sm text-foreground overflow-y-auto"
             aria-live="polite"
@@ -344,11 +334,11 @@ const StandaloneFlashcards: React.FC = () => {
                         <p className="text-[10px] font-semibold uppercase tracking-widest text-primary mb-1">
                           Question {i + 1}
                         </p>
-                        {md(card.q)}
+                        {renderAiMarkdown(card.q)}
                         <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mt-2 mb-1">
                           Answer
                         </p>
-                        {md(card.a)}
+                        {renderAiMarkdown(card.a)}
                       </div>
                       <Button
                         type="button"
@@ -427,7 +417,7 @@ const StandaloneFlashcards: React.FC = () => {
                         <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-primary">
                           Question
                         </p>
-                        {md(cards[quizIndex].q)}
+                        {renderAiMarkdown(cards[quizIndex].q)}
                         <Button
                           type="button"
                           size="sm"
@@ -449,7 +439,7 @@ const StandaloneFlashcards: React.FC = () => {
                         <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                           Answer
                         </p>
-                        {md(cards[quizIndex].a)}
+                        {renderAiMarkdown(cards[quizIndex].a)}
                         <div className="mt-4 flex gap-2">
                           <Button
                             type="button"
@@ -499,7 +489,7 @@ const StandaloneFlashcards: React.FC = () => {
                 </div>
               )
             ) : result ? (
-              md(result)
+              renderAiMarkdown(result)
             ) : (
               <span className="text-muted-foreground text-xs">
                 Your flashcards will appear here.
