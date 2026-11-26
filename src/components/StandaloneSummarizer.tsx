@@ -20,6 +20,16 @@ RULES:
 - NEVER use LaTeX notation. Write formulas in plain readable text (x^2, sqrt(2), H2SO4, a/b).
 - No preamble ("Here is a summary"), no headings, no bullet padding, no motivational filler.`;
 
+const TAKEAWAYS_PROMPT = `You extract the key takeaways from a reading for a student who wants to revise quickly.
+
+RULES:
+- Output ONLY a bulleted list of 5-8 core concepts, one per line, each starting with "- ". Never prose paragraphs.
+- Each bullet is one short, plain-language sentence covering a main claim, finding, or term from the text.
+- NEVER use LaTeX notation. Write formulas in plain readable text (x^2, sqrt(2), H2SO4, a/b).
+- No preamble, no headings, no motivational filler.`;
+
+type SummaryMode = 'quick' | 'takeaways';
+
 /**
  * Quick Summarizer — standalone, document-free, same shape as
  * StandaloneAnswerTool: textarea in, read-only markdown output with a copy
@@ -28,6 +38,7 @@ RULES:
 const StandaloneSummarizer: React.FC = () => {
   const [input, setInput] = useState('');
   const [editorModalOpen, setEditorModalOpen] = useState(false);
+  const [mode, setMode] = useState<SummaryMode>('quick');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -57,7 +68,7 @@ const StandaloneSummarizer: React.FC = () => {
     setResult(null);
     try {
       const reply = await callDecoderChat([
-        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'system', content: mode === 'takeaways' ? TAKEAWAYS_PROMPT : SYSTEM_PROMPT },
         { role: 'user', content: text },
       ]);
       if (!reply.trim()) throw new Error('Empty response');
@@ -135,6 +146,13 @@ const StandaloneSummarizer: React.FC = () => {
               Text is {(charCount - MAX_CHARS).toLocaleString()} characters over the limit — please shorten it.
             </p>
           )}
+
+          <div className="mt-4 flex items-center rounded-md border border-border p-0.5 self-start" role="group" aria-label="Summary mode">
+            {([['quick','Quick Summary'],['takeaways','Key Takeaways']] as const).map(([k,l]) => (
+              <button key={k} type="button" onClick={() => setMode(k)} aria-pressed={mode === k}
+                className={`rounded px-2 py-1 text-[11px] font-medium transition-colors motion-reduce:transition-none ${mode === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{l}</button>
+            ))}
+          </div>
 
           <Button
             onClick={submit}

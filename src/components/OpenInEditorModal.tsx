@@ -41,6 +41,7 @@ export function suggestTitle(text: string, max = TITLE_MAX): string {
   if (!clean) return 'Untitled Document';
   if (clean.length < max) return clean;
   const cut = clean.slice(0, max - 1);
+  if (clean[max - 1] === ' ') return cut.trim();
   const lastSpace = cut.lastIndexOf(' ');
   return (lastSpace > 10 ? cut.slice(0, lastSpace) : cut).trim();
 }

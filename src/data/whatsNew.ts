@@ -16,6 +16,34 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'answer-final-first',
+    date: '2026-11-25',
+    title: 'Answers now show the result first',
+    description:
+      'Answer a Question (on the dashboard and in the editor) now puts the final answer at the top with its own copy button. Tap Worked Steps to see the full method, plus a quick check and a warning when there is a common mistake to avoid. Maths and chemistry are written in plain text, like on paper.',
+  },
+  {
+    id: 'open-in-editor',
+    date: '2026-11-25',
+    title: 'Send tool results straight to a document',
+    description:
+      'Answers, flashcards, and summaries now have an Open in Editor button. Pick a title and document type, and keep working on it in the editor.',
+  },
+  {
+    id: 'study-tools-upgrade',
+    date: '2026-11-25',
+    title: 'Key Takeaways and flashcard export',
+    description:
+      'The Summarizer can now give you a quick summary or a bullet list of key takeaways. Flashcards can be saved as a file you can import into Anki or Quizlet.',
+  },
+  {
+    id: 'editor-chat-polish',
+    date: '2026-11-25',
+    title: 'Chat starters and smarter rewrites',
+    description:
+      'The editor chat has quick starter prompts like "Check logical flow". Smart Rewrite replaces your selected text, or lets you insert or copy a rewrite when nothing is selected. Library filters now scroll on phones and show clean names.',
+  },
+  {
     id: 'source-vault',
     date: '2026-09-11',
     title: 'Save sources as you write',

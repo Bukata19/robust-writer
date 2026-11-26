@@ -260,6 +260,20 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
     setSelectionInfo(null);
   };
 
+  const insertAtCursor = (alt: Alternative) => {
+    if (!editor) return;
+    editor.chain().focus().insertContent(alt.text).run();
+    toast.success('Inserted at cursor');
+  };
+
+  const copyAlternative = async (alt: Alternative) => {
+    try { await navigator.clipboard.writeText(alt.text); toast.success('Copied to clipboard'); }
+    catch { toast.error('Copy failed'); }
+  };
+
+  // Live check: is real text still selected right now?
+  const hasLiveSelection = !!editor && editor.state.selection.from !== editor.state.selection.to;
+
   const originalWordCount = selectionInfo ? selectionInfo.text.split(/\s+/).filter(Boolean).length : 0;
 
   return (
@@ -391,9 +405,20 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
                             <span className={`text-[10px] ${diffColor}`}>{diffLabel}</span>
                           </div>
                           <p className="text-xs text-foreground leading-relaxed">{alt.text}</p>
-                          <Button size="sm" variant="outline" onClick={() => insertAlternative(alt)} className="w-full h-7 text-xs">
-                            Insert
-                          </Button>
+                          {hasLiveSelection ? (
+                            <Button size="sm" variant="outline" onClick={() => insertAlternative(alt)} className="w-full h-7 text-xs">
+                              Replace Selection
+                            </Button>
+                          ) : (
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" onClick={() => insertAtCursor(alt)} className="flex-1 h-7 text-xs">
+                                Insert at Cursor
+                              </Button>
+                              <Button size="sm" variant="ghost" onClick={() => void copyAlternative(alt)} className="flex-1 h-7 text-xs">
+                                Copy to Clipboard
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}

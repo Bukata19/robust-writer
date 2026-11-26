@@ -333,6 +333,13 @@ const ToolbarButton: React.FC<{ onClick: () => void; title: string; icon: React.
   </Tooltip>
 );
 
+const CHAT_STARTERS = [
+  { label: 'Check logical flow', text: 'Check the logical flow of my argument and suggest how to make it clearer.' },
+  { label: 'Strengthen argument', text: 'Suggest how I can strengthen my argument with better reasoning or evidence.' },
+  { label: 'Improve academic tone', text: 'Rewrite the following in a more formal academic tone.' },
+  { label: 'Find counterarguments', text: 'What are the strongest counterarguments to the main claim in my document?' },
+];
+
 const EditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -385,6 +392,8 @@ const EditorPage: React.FC = () => {
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
+  const [chipsDismissed, setChipsDismissed] = useState(false);
 
   const docTypeRef = useRef<DocType>('general');
 
@@ -1283,8 +1292,24 @@ usePageTitle(
               </div>
             )}
           </div>
+          {!chipsDismissed && !chatInput && (
+            <div className="px-3 pt-2 flex flex-wrap gap-1.5 items-center shrink-0" aria-label="Starter prompts">
+              {CHAT_STARTERS.map((c) => (
+                <span key={c.label} role="button" tabIndex={0}
+                  onClick={() => { setChatInput(c.text); chatInputRef.current?.focus(); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChatInput(c.text); chatInputRef.current?.focus(); } }}
+                  className="cursor-pointer rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/20 transition-colors motion-reduce:transition-none focus-ring">
+                  {c.label}
+                </span>
+              ))}
+              <button type="button" onClick={() => setChipsDismissed(true)} aria-label="Hide starter prompts" className="ml-auto text-muted-foreground hover:text-foreground">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
           <div className="p-3 border-t border-border flex gap-2 shrink-0">
             <Input
+              ref={chatInputRef}
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendChatMessage()}

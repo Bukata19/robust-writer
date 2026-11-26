@@ -5,6 +5,7 @@ import { logAiFailure } from '@/lib/aiErrors';
 import { Layers, Copy, Check, Loader2, List as ListIcon, Brain, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import { callDecoderChat } from '@/lib/decoderChat';
+import { downloadFlashcards } from '@/lib/studyExport';
 import OpenInEditorModal from '@/components/OpenInEditorModal';
 
 // Matches the chat Edge Function's per-message cap (same limit as the other tools).
@@ -291,6 +292,11 @@ const StandaloneFlashcards: React.FC = () => {
                 </div>
               )}
 
+              {view === 'list' && cards.length > 0 && (
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => downloadFlashcards(cards)}>
+                  Export CSV (Anki/Quizlet)
+                </Button>
+              )}
               {view === 'list' && (
                 <Button
                   type="button"
