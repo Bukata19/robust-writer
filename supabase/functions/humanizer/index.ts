@@ -260,7 +260,8 @@ const registerNotes: Record<string, string> = {
 
 // ── SHARED API CALL HELPER ─────────────────────────────────────────────────
 // Centralises the API call so chunked and single-block calls use the same config.
-// GAP 2 FIX: frequency_penalty and presence_penalty added here once — applies everywhere.
+// Sampling config lives here so chunked and single-block calls stay identical.
+// Note: OpenAI-style penalty params are unsupported by the Gemini models used here.
 async function callHumanizerModel(
   apiKey: string,
   systemPrompt: string,
@@ -283,8 +284,6 @@ async function callHumanizerModel(
         ],
         temperature: 0.95,       // High entropy for lexical unpredictability
         top_p: 0.95,             // Nucleus sampling for natural variation
-        frequency_penalty: 0.6, // GAP 2: Penalises repeated token sequences
-        presence_penalty: 0.4,  // GAP 2: Penalises tokens already used in output
       }),
     }
   );
