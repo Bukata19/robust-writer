@@ -19,6 +19,7 @@ const personaMap: Record<string, string> = {
 // GAP 1 FIX: This registry is now actively used in preprocessText()
 // before the text is ever sent to the AI model.
 const aiSignatureWords: Record<string, string[]> = {
+  "delve into": ["explore", "examine", "dig into", "look at"],
   delve: ["explore", "examine", "dig into", "look at"],
   tapestry: ["pattern", "blend", "mix", "collection"],
   leverage: ["use", "draw on", "employ", "capitalize on"],
@@ -35,6 +36,64 @@ const aiSignatureWords: Record<string, string[]> = {
   "in conclusion": ["so", "ultimately", "in the end", "what this means"],
   "to summarize": ["to recap", "putting it simply", ""],
   "in summary": ["in short", "to be clear", ""],
+  // GAP 8 FIX: expanded registry (5 → 50+) — common AI vocabulary and stock phrases
+  // caught before the model sees them and again as a post-processing safety net.
+  "a testament to": ["proof of", "a sign of", "evidence of"],
+  "in today's fast-paced world": ["these days", "today", "now"],
+  "in today's world": ["today", "these days", "now"],
+  "in the realm of": ["in", "within", "when it comes to"],
+  "plays a pivotal role": ["matters a lot", "plays a big part", "is central"],
+  "plays a crucial role": ["matters a lot", "plays a big part", "is central"],
+  "plays a vital role": ["matters a lot", "plays a big part", "is central"],
+  "it is important to note that": ["note that", "notably", ""],
+  "it is essential to": ["you need to", "it helps to", "it pays to"],
+  "at the end of the day": ["in the end", "ultimately", "really"],
+  "a myriad of": ["many", "lots of", "plenty of"],
+  "myriad": ["many", "countless", "plenty of"],
+  "plethora": ["wide range", "lot", "great deal"],
+  "underscores": ["shows", "highlights", "points to"],
+  "underscore": ["show", "highlight", "stress"],
+  "pivotal": ["key", "central", "major"],
+  "intricate": ["complex", "detailed", "tricky"],
+  "seamlessly": ["smoothly", "easily", "neatly"],
+  "seamless": ["smooth", "easy", "simple"],
+  "showcasing": ["showing", "displaying", "revealing"],
+  "showcase": ["show", "display", "reveal"],
+  "foster": ["build", "encourage", "support"],
+  "fostering": ["building", "encouraging", "supporting"],
+  "utilize": ["use", "apply", "work with"],
+  "utilizing": ["using", "applying", "working with"],
+  "utilization": ["use", "usage"],
+  "embark on": ["start", "begin", "take on"],
+  "embark": ["start", "begin", "set out"],
+  "realm": ["area", "field", "world"],
+  "landscape": ["scene", "field", "situation"],
+  "ever-evolving": ["changing", "shifting", "growing"],
+  "ever-changing": ["changing", "shifting", "fluid"],
+  "meticulous": ["careful", "thorough", "precise"],
+  "meticulously": ["carefully", "thoroughly", "precisely"],
+  "commendable": ["impressive", "admirable", "solid"],
+  "noteworthy": ["notable", "striking", "worth a look"],
+  "comprehensive": ["thorough", "full", "complete"],
+  "holistic": ["whole", "rounded", "big-picture"],
+  "endeavor": ["effort", "attempt", "project"],
+  "endeavour": ["effort", "attempt", "project"],
+  "harness": ["use", "tap into", "draw on"],
+  "elevate": ["raise", "improve", "lift"],
+  "bolster": ["support", "boost", "strengthen"],
+  "streamline": ["simplify", "speed up", "tidy up"],
+  "unwavering": ["steady", "firm", "constant"],
+  "profound": ["deep", "major", "serious"],
+  "vibrant": ["lively", "busy", "colourful"],
+  "additionally": ["also", "on top of that", "plus"],
+  "consequently": ["so", "as a result", "because of this"],
+  "nevertheless": ["still", "even so", "but"],
+  "notwithstanding": ["despite", "even with", "regardless of"],
+  "in essence": ["basically", "put simply", "really"],
+  "when it comes to": ["for", "with", "on"],
+  "a wide range of": ["many", "all sorts of", "plenty of"],
+  "in order to": ["to", "so as to"],
+  "due to the fact that": ["because", "since", "as"],
 };
 
 // ── GAP 1: PRE-PROCESSING ──────────────────────────────────────────────────
@@ -80,10 +139,48 @@ function postProcessText(text: string): string {
     ""
   );
 
+  // GAP 9 FIX: broader preamble stripping, em-dash safety net, and trailing
+  // restatement trimming — reinforces the GAP 7 prompt rules after generation.
+  result = result.replace(
+    /^(sure[,!.]?\s*)?(here\s+is|here's|below\s+is|the\s+following\s+is)\b[^:\n]*(rewritten|humani[sz]ed|revised|version|essay|text|draft)[^:\n]*:\s*/i,
+    ""
+  );
+  result = limitEmDashes(result, 1);
+  result = result
+    .split(/\n\n+/)
+    .map(trimTrailingRestatement)
+    .join("\n\n");
+
   // Collapse excessive blank lines
   result = result.replace(/\n{3,}/g, "\n\n");
 
   return result.trim();
+}
+
+// Keeps the first `keep` em-dashes, converts the rest to commas or full stops.
+function limitEmDashes(text: string, keep: number): string {
+  // Dashes usually come in aside pairs, so if more than `keep` exist, convert them all.
+  if ((text.match(/—/g) ?? []).length <= keep) return text;
+  let seen = 0;
+  keep = 0;
+  return text.replace(/\s*—\s*([A-Za-z]?)/g, (m, next: string) => {
+    seen++;
+    if (seen <= keep) return m;
+    // Uppercase next letter reads like a new sentence; otherwise a comma fits.
+    if (next && next === next.toUpperCase()) return ". " + next;
+    return ", " + next;
+  });
+}
+
+// Drops a final sentence that only restates the paragraph ("Overall, ...", "In short, ...").
+function trimTrailingRestatement(para: string): string {
+  const sentences = para.match(/[^.!?]+[.!?]+["')\]]*\s*/g);
+  if (!sentences || sentences.length < 3 || sentences.join("").trim() !== para.trim()) return para;
+  const last = sentences[sentences.length - 1].trim();
+  if (/^(overall|in short|in summary|in conclusion|to sum up|all in all|to summari[sz]e|in essence|this shows that|clearly,)\b/i.test(last)) {
+    return sentences.slice(0, -1).join("").trim();
+  }
+  return para;
 }
 
 // ── GAP 6: TEXT CHUNKING ───────────────────────────────────────────────────
@@ -114,6 +211,9 @@ function chunkText(text: string, maxChunkWords = 400): string[] {
 // ── INTENSITY CORES ────────────────────────────────────────────────────────
 // GAP 4 FIX: ZeroGPT-specific countermeasures added to all three levels.
 // GAP 5 FIX: Punctuation variation instruction added to moderate and full.
+// GAP 7 FIX: reduced em-dash/semicolon frequency — modern detectors now flag overuse
+// of both as a distinct AI tell. Also added banned formulaic transitions and a
+// concrete short → complex → informal-transition burstiness pattern to every level.
 const intensityCores: Record<string, string> = {
   subtle: `
 TASK: Perform granular, sentence-by-sentence refinement. This is precision polishing, not restructuring.
@@ -133,6 +233,14 @@ ZEROGPT-SPECIFIC COUNTERMEASURES:
 - Use the second or third most likely word choice at least once per paragraph — not obscure words, just slightly less predictable synonyms
 - Replace at least one explicit transitional phrase ("however," "therefore") with an implicit connection where ideas flow through context instead of a connector word
 - Add one brief parenthetical or slight qualification per 300 words — a realistic aside that humans include
+- Use at most one em-dash in the whole text, only where it clearly aids clarity; at most one semicolon, only where genuinely natural
+
+BANNED FORMULAIC TRANSITIONS (never use):
+- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
+
+RHYTHM PATTERN (concrete example to follow):
+- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
+- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
 
 PRESERVE EXACTLY:
 - Every fact, statistic, and piece of evidence
@@ -163,14 +271,21 @@ STRUCTURAL VARIATION:
 - Add contractions naturally where register allows (it's, doesn't, there's)
 
 HUMAN AUTHENTICITY MARKERS:
-- Insert one em-dash aside — like this — where it serves clarity or tone
+- Optionally use one em-dash aside, only where it clearly aids clarity (never more than one)
 - Include one hedging phrase ("arguably," "in many cases," "this suggests") where appropriate
 - Allow one point to remain slightly underdeveloped — humans don't always fully elaborate
 
 PUNCTUATION VARIETY:
-- Use at least one semicolon where two independent clauses are conceptually linked
-- Use at least two em-dashes (—) for parenthetical asides
+- Use at most one semicolon, only where genuinely natural
+- Use at most one em-dash, only where it clearly aids clarity — prefer commas, parentheses or full stops
 - Allow one comma splice in informal or flowing passages — humans do this naturally
+
+BANNED FORMULAIC TRANSITIONS (never use):
+- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
+
+RHYTHM PATTERN (concrete example to follow):
+- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
+- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
 
 ZEROGPT-SPECIFIC COUNTERMEASURES:
 - BURSTINESS: The gap between the shortest and longest sentence in every paragraph must be at least 20 words. A paragraph where all sentences are 12–18 words fails this test.
@@ -213,11 +328,18 @@ STRUCTURAL REWRITING:
 - Break any run of three consecutive sentences with similar structure
 
 PUNCTUATION VARIETY:
-- Use at least two semicolons connecting related independent clauses
-- Use at least three em-dashes (—) for parenthetical asides or abrupt shifts
+- Use at most one semicolon, only where genuinely natural
+- Use at most one em-dash, only where it clearly aids clarity — prefer commas, parentheses or full stops
 - Use a colon at least once to introduce an elaboration
 - Allow one or two comma splices — humans write these, especially in flowing passages
 - Vary sentence endings — not every sentence ends with a period. Use occasional questions.
+
+BANNED FORMULAIC TRANSITIONS (never use):
+- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
+
+RHYTHM PATTERN (concrete example to follow):
+- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
+- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
 
 ZEROGPT-SPECIFIC COUNTERMEASURES:
 - PERPLEXITY: Use the second or third most likely word choice at least twice per paragraph — not obscure vocabulary, just unexpected but accurate word selections
@@ -261,12 +383,17 @@ const registerNotes: Record<string, string> = {
 // ── SHARED API CALL HELPER ─────────────────────────────────────────────────
 // Centralises the API call so chunked and single-block calls use the same config.
 // Sampling config lives here so chunked and single-block calls stay identical.
-// Note: OpenAI-style penalty params are unsupported by the Gemini models used here.
+// GAP 10 FIX: primary moved to openai/gpt-5.4-mini (verified live: accepts
+// temperature 0.95 + penalties). Fallback google/gemini-3.8-flash rejects penalties
+// ("Penalty is not enabled"), so penalties are only sent to the primary model.
+const PRIMARY_MODEL = "openai/gpt-5.4-mini";
+const FALLBACK_MODEL = "google/gemini-3.8-flash";
+
 async function callHumanizerModel(
   apiKey: string,
   systemPrompt: string,
   userText: string,
-  model = "google/gemini-3.6-flash"
+  model: string = PRIMARY_MODEL
 ): Promise<string | null> {
   const response = await fetch(
     "https://ai.gateway.lovable.dev/v1/chat/completions",
@@ -284,6 +411,9 @@ async function callHumanizerModel(
         ],
         temperature: 0.95,       // High entropy for lexical unpredictability
         top_p: 0.95,             // Nucleus sampling for natural variation
+        ...(model === PRIMARY_MODEL
+          ? { frequency_penalty: 0.65, presence_penalty: 0.45 }
+          : {}),
       }),
     }
   );
@@ -413,7 +543,7 @@ ABSOLUTE OUTPUT CONSTRAINTS:
             LOVABLE_API_KEY,
             systemPrompt,
             chunk,
-            "google/gemini-2.5-flash"
+            FALLBACK_MODEL
           );
         }
 
@@ -433,12 +563,12 @@ ABSOLUTE OUTPUT CONSTRAINTS:
 
       if (!result) {
         // Primary model failed — fallback to Gemini
-        console.warn("Primary model failed, attempting fallback to google/gemini-2.5-flash");
+        console.warn(`Primary model failed, attempting fallback to ${FALLBACK_MODEL}`);
         result = await callHumanizerModel(
           LOVABLE_API_KEY,
           systemPrompt,
           preprocessedText,
-          "google/gemini-2.5-flash"
+          FALLBACK_MODEL
         );
       }
 
