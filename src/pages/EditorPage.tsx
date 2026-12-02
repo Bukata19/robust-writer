@@ -1,3 +1,10 @@
+import HumanizerResultView, {
+  HumanizerProgress,
+  HumanizingBadge,
+  OutputSkeleton,
+  toVariations,
+  type HumanizerVariation,
+} from '@/components/HumanizerResult';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -382,7 +389,9 @@ const EditorPage: React.FC = () => {
   // Humanizer
   const [humanizerIntensity, setHumanizerIntensity] = useState(settings.defaultHumanizerIntensity);
   const [humanizing, setHumanizing] = useState(false);
-  const [humanizerResult, setHumanizerResult] = useState<{ original: string; humanized: string; from: number; to: number } | null>(null);
+  const [humanizerResult, setHumanizerResult] = useState<{ original: string; humanized: string; variations: HumanizerVariation[]; chunked: boolean; from: number; to: number } | null>(null);
+  const [humanizerActiveIdx, setHumanizerActiveIdx] = useState(0);
+  const [humanizerShowChanges, setHumanizerShowChanges] = useState(true);
   const [wordCountMode, setWordCountMode] = useState<'unchanged' | 'preset' | 'custom'>('unchanged');
   const [presetWordCount, setPresetWordCount] = useState<number>(500);
   const [customWordCount, setCustomWordCount] = useState<string>('');
@@ -809,6 +818,7 @@ usePageTitle(
 
     setHumanizing(true);
     setHumanizerResult(null);
+    setHumanizerActiveIdx(0);
     setHumanizerOpen(true);
 
     try {
@@ -820,7 +830,8 @@ usePageTitle(
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      setHumanizerResult({ original: selectedText, humanized: data.humanizedText, from: humFrom, to: humTo });
+      const vars = toVariations(data);
+      setHumanizerResult({ original: selectedText, humanized: vars[0].text, variations: vars, chunked: !!data.chunked, from: humFrom, to: humTo });
     } catch (err: any) {
       void logAiFailure('humanizer:editor', err);
       toast.error(err.message || 'Humanizer failed');
@@ -996,7 +1007,8 @@ usePageTitle(
 
   const acceptHumanized = () => {
     if (!humanizerResult || !editor) return;
-    const { original, humanized, from, to } = humanizerResult;
+    const { original, variations, from, to } = humanizerResult;
+    const humanized = variations[Math.min(humanizerActiveIdx, variations.length - 1)].text;
 
     // Prefer the range captured when the user hit Humanize, if it still holds
     // the original text.
@@ -1400,19 +1412,29 @@ usePageTitle(
             </Button>
             <p className="text-xs text-muted-foreground">Select text in the editor, then click above. Shortcut: Ctrl+H</p>
 
-            {humanizerResult && (
+            {humanizing && (
+              <div className="space-y-3">
+                <HumanizingBadge />
+                <HumanizerProgress loading={humanizing} />
+                <OutputSkeleton />
+              </div>
+            )}
+
+            {humanizerResult && !humanizing && (
               <div className="space-y-3 border-t border-border pt-3 animate-fade-in">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Original</p>
-                  <p className="text-xs bg-muted p-2 rounded-lg line-through text-muted-foreground">{humanizerResult.original}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-primary mb-1">Humanized</p>
-                  <p className="text-xs bg-primary/10 p-2 rounded-lg text-foreground border border-primary/20">{humanizerResult.humanized}</p>
-                </div>
+                <HumanizerResultView
+                  original={humanizerResult.original}
+                  variations={humanizerResult.variations}
+                  chunked={humanizerResult.chunked}
+                  activeIndex={humanizerActiveIdx}
+                  onActiveChange={setHumanizerActiveIdx}
+                  showChanges={humanizerShowChanges}
+                  onShowChangesChange={setHumanizerShowChanges}
+                  compact
+                />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={acceptHumanized} className="flex-1 btn-glow">
-                    <Check className="w-3 h-3 mr-1" /> Accept
+                    <Check className="w-3 h-3 mr-1" /> Accept &amp; Replace
                   </Button>
                   <Button size="sm" variant="outline" onClick={rejectHumanized} className="flex-1">
                     <XCircle className="w-3 h-3 mr-1" /> Reject
