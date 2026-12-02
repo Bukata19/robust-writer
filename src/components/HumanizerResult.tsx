@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { diffWords } from 'diff';
 
 export interface HumanizerVariation {
@@ -128,20 +128,42 @@ const HumanizerResult: React.FC<Props> = ({
   const minsBefore = readingMinutes(before);
   const minsAfter = readingMinutes(after);
   const showTabs = variations.length > 1;
+  const baseId = useId();
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabId = (i: number) => `${baseId}-tab-${i}`;
+  const panelId = (i: number) => `${baseId}-panel-${i}`;
+  const current = Math.min(activeIndex, variations.length - 1);
+
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const last = variations.length - 1;
+    let next = -1;
+    if (e.key === 'ArrowRight') next = current >= last ? 0 : current + 1;
+    else if (e.key === 'ArrowLeft') next = current <= 0 ? last : current - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = last;
+    if (next < 0) return;
+    e.preventDefault();
+    onActiveChange(next);
+    tabRefs.current[next]?.focus();
+  };
 
   return (
     <div className="space-y-2">
       {showTabs && (
-        <div role="tablist" aria-label="Variations" className="grid grid-cols-3 gap-1">
+        <div role="tablist" aria-label="Variations" onKeyDown={onTabKeyDown} className="grid grid-cols-3 gap-1">
           {variations.map((v, i) => (
             <button
               key={v.label}
               type="button"
               role="tab"
-              aria-selected={i === activeIndex}
+              id={tabId(i)}
+              ref={(el) => { tabRefs.current[i] = el; }}
+              aria-selected={i === current}
+              aria-controls={panelId(i)}
+              tabIndex={i === current ? 0 : -1}
               onClick={() => onActiveChange(i)}
               className={`focus-ring rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-all ${
-                i === activeIndex
+                i === current
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'bg-secondary/60 border border-border text-muted-foreground hover:text-foreground'
               }`}
@@ -170,7 +192,13 @@ const HumanizerResult: React.FC<Props> = ({
           {before} → {after} words · ~{minsBefore} → {minsAfter} min read
         </span>
       </div>
-      <div className="text-sm text-foreground">
+      <div
+        role={showTabs ? 'tabpanel' : undefined}
+        id={panelId(current)}
+        aria-labelledby={showTabs ? tabId(current) : undefined}
+        tabIndex={showTabs ? 0 : undefined}
+        className="text-sm text-foreground"
+      >
         {showChanges ? (
           <DiffText original={original} updated={active.text} />
         ) : (
