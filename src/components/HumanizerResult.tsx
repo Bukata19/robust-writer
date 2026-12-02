@@ -25,6 +25,8 @@ const STATUS_MESSAGES = [
   'Synthesizing variations…',
 ];
 
+const DIFF_TIMEOUT_MS = 1000;
+
 const countWords = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 const readingMinutes = (words: number) => Math.max(1, Math.round(words / 200));
 
@@ -82,7 +84,15 @@ export const OutputSkeleton: React.FC = () => (
 
 /** Word-level diff of original vs. output; only added/changed words are highlighted. */
 export const DiffText: React.FC<{ original: string; updated: string }> = ({ original, updated }) => {
-  const parts = useMemo(() => diffWords(original, updated), [original, updated]);
+  // diffWords returns undefined when the timeout aborts the comparison;
+  // in that case we render the plain output without highlighting.
+  const parts = useMemo(
+    () => diffWords(original, updated, { timeout: DIFF_TIMEOUT_MS }),
+    [original, updated]
+  );
+  if (!parts) {
+    return <p className="whitespace-pre-wrap leading-relaxed">{updated}</p>;
+  }
   return (
     <p className="whitespace-pre-wrap leading-relaxed">
       {parts.map((part, i) => {
