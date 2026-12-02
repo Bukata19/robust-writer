@@ -3,8 +3,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { logAiFailure } from '@/lib/aiErrors';
-import { Wand2, Copy, Check, Loader2 } from 'lucide-react';
-import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
+import { Wand2, Copy, Check, Loader2, PenLine } from 'lucide-react';
+import OpenInEditorModal from '@/components/OpenInEditorModal';
+import HumanizerResult, {
+  HumanizerProgress,
+  HumanizingBadge,
+  OutputSkeleton,
+  toVariations,
+  type HumanizerVariation,
+} from '@/components/HumanizerResult';
 
 // Hard cap enforced by the humanizer Edge Function. Keep in lockstep with
 // the server so we never round-trip a request that will bounce.
@@ -19,6 +26,15 @@ const INTENSITY_OPTIONS: { key: Intensity; label: string; help: string }[] = [
   { key: 'full', label: 'Full', help: 'Deep rewrite' },
 ];
 
+type HumanizerDocType = 'general' | 'essay' | 'research_paper' | 'report';
+
+const DOC_TYPE_OPTIONS: { key: HumanizerDocType; label: string }[] = [
+  { key: 'general', label: 'General' },
+  { key: 'essay', label: 'Essay' },
+  { key: 'research_paper', label: 'Research Paper' },
+  { key: 'report', label: 'Report' },
+];
+
 type WordCountMode = 'auto' | 'preset' | 'custom';
 const PRESET_WORDS = [250, 500, 1000, 2000];
 
@@ -27,8 +43,7 @@ const PRESET_WORDS = [250, 500, 1000, 2000];
  *
  * Deliberately independent of TipTap and any document context — the
  * Edge Function only needs `{ text, intensity, docType, targetWordCount }`.
- * We hardcode `docType: 'general'` because there is no document type to
- * infer from outside the editor.
+ * The user picks the document type with the pill selector.
  */
 const StandaloneHumanizer: React.FC = () => {
   const [input, setInput] = useState('');
@@ -37,7 +52,14 @@ const StandaloneHumanizer: React.FC = () => {
   const [presetWordCount, setPresetWordCount] = useState<number>(500);
   const [customWordCount, setCustomWordCount] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [docType, setDocType] = useState<HumanizerDocType>('general');
+  const [variations, setVariations] = useState<HumanizerVariation[] | null>(null);
+  const [chunked, setChunked] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [showChanges, setShowChanges] = useState(true);
+  const [originalText, setOriginalText] = useState('');
+  const [editorModalOpen, setEditorModalOpen] = useState(false);
+  const result = variations ? variations[Math.min(activeIdx, variations.length - 1)].text : null;
   const [copied, setCopied] = useState(false);
 
   const charCount = input.length;
@@ -69,14 +91,17 @@ const StandaloneHumanizer: React.FC = () => {
           : null;
 
     setLoading(true);
-    setResult(null);
+    setVariations(null);
+    setActiveIdx(0);
     try {
       const { data, error } = await supabase.functions.invoke('humanizer', {
-        body: { text, intensity, docType: 'general', targetWordCount: twc },
+        body: { text, intensity, docType, targetWordCount: twc },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      setResult(data.humanizedText);
+      setOriginalText(text);
+      setVariations(toVariations(data));
+      setChunked(!!data.chunked);
     } catch (err: any) {
       await logAiFailure('humanizer:tools', err);
       const msg = err?.message || 'Humanizer failed';
@@ -106,6 +131,7 @@ const StandaloneHumanizer: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
+      <OpenInEditorModal open={editorModalOpen} onOpenChange={setEditorModalOpen} content={result ?? ''} suggestedTitleSource={result ?? ''} />
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1.5">
           <Wand2 className="w-4 h-4 text-primary" />
@@ -149,6 +175,28 @@ const StandaloneHumanizer: React.FC = () => {
               Text is {(charCount - MAX_CHARS).toLocaleString()} characters over the limit — please shorten it.
             </p>
           )}
+
+          {/* Document type */}
+          <div className="mt-4">
+            <p className="text-xs font-medium text-foreground mb-2">Document type</p>
+            <div className="flex flex-wrap gap-1.5">
+              {DOC_TYPE_OPTIONS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setDocType(key)}
+                  aria-pressed={docType === key}
+                  className={`focus-ring rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
+                    docType === key
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-secondary/60 border border-border text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* Intensity */}
           <div className="mt-4">
@@ -241,7 +289,23 @@ const StandaloneHumanizer: React.FC = () => {
         {/* ── RESULT ── */}
         <div className="surface-card p-4 flex flex-col">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-foreground">Humanized result</span>
+            <span className="flex items-center gap-2 text-xs font-medium text-foreground">
+              Humanized result
+              {loading && <HumanizingBadge />}
+            </span>
+            <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditorModalOpen(true)}
+              disabled={!result}
+              aria-label="Open result in editor"
+              className="h-7 px-2 text-[11px]"
+            >
+              <PenLine className="w-3.5 h-3.5 mr-1" />
+              Open in Editor
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -263,16 +327,30 @@ const StandaloneHumanizer: React.FC = () => {
                 </>
               )}
             </Button>
+            </div>
           </div>
+          {loading && (
+            <div className="mb-2">
+              <HumanizerProgress loading={loading} />
+            </div>
+          )}
           <div
             className="min-h-[260px] flex-1 rounded-lg border border-border bg-background p-3 text-sm text-foreground overflow-y-auto"
             aria-live="polite"
             aria-busy={loading}
           >
             {loading ? (
-              <span className="text-muted-foreground text-xs">Rewriting your text…</span>
-            ) : result ? (
-              renderAiMarkdown(result)
+              <OutputSkeleton />
+            ) : variations ? (
+              <HumanizerResult
+                original={originalText}
+                variations={variations}
+                chunked={chunked}
+                activeIndex={activeIdx}
+                onActiveChange={setActiveIdx}
+                showChanges={showChanges}
+                onShowChangesChange={setShowChanges}
+              />
             ) : (
               <span className="text-muted-foreground text-xs">
                 The humanized version will appear here.

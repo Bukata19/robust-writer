@@ -426,6 +426,68 @@ async function callHumanizerModel(
   return data.choices?.[0]?.message?.content ?? null;
 }
 
+// GAP 11 FIX: paragraph-level thought reconstruction is now the PRIMARY defense
+// against AI-pattern detection. The model reads each paragraph as one complete idea
+// (core claim + supporting point) and rebuilds it in natural voice rather than
+// translating line by line. The aiSignatureWords replacer (GAP 1/GAP 8) is kept
+// unchanged as a zero-cost safety net for residual AI vocabulary — the two
+// techniques are complementary, not competing.
+const RECONSTRUCTION_RULES = `PARAGRAPH-LEVEL RECONSTRUCTION (PRIMARY TECHNIQUE):
+- Read each paragraph as ONE complete idea: identify its core claim and its supporting point(s).
+- Then rebuild the paragraph from that idea in your own natural voice. Do NOT translate or paraphrase line by line; sentence order, sentence boundaries and emphasis may all change.
+- Every fact, number, name, quote and citation must survive the rebuild.
+
+BANNED FORMULAIC FILLER (never use, rephrase the idea instead):
+- "Not only X but also Y" constructions
+- "A testament to"
+- "In today's fast-paced world" and similar scene-setting openers
+- "Moreover" and "Furthermore"
+- "It is crucial to note" / "It is important to note"
+- "Delve" (any form), "Tapestry", "Beacon"`;
+
+// GAP 12 FIX: docType shapes vocabulary and citation tone. It is layered on top of
+// the existing Subtle/Moderate/Full intensity blocks without restructuring them.
+const docTypeVocabulary: Record<string, string> = {
+  general: "VOCABULARY: everyday, plain words. Keep any citations exactly as given.",
+  essay: "VOCABULARY: confident, personal, argument-driven wording. Keep any citations exactly as given.",
+  research_paper: "VOCABULARY: precise discipline-appropriate terms, hedged claims where evidence is limited. Citations and reference markers must be preserved exactly and in place.",
+  report: "VOCABULARY: concrete, businesslike wording, short declarative sentences. Keep figures and source references exactly as given.",
+};
+
+// GAP 13 FIX: three variations generated in a single model trip (non-chunked texts
+// only). Chunked long texts keep the existing one-result-per-chunk flow because
+// stitching three coherent variations across chunks is unsolved.
+const VARIATION_LABELS = ["Balanced", "Direct & Punchy", "Academic"] as const;
+const VARIATION_INSTRUCTIONS = `
+THREE VARIATIONS:
+Produce THREE genuinely distinct rewrites of the same text, each reconstructed independently:
+1. "Balanced" (recommended): natural, even-handed voice.
+2. "Direct & Punchy": shorter sentences, active verbs, minimal hedging.
+3. "Academic": more formal, measured, analytical register.
+OUTPUT FORMAT (overrides the plain-text output rule for the wrapper only): return ONLY a JSON object of the form
+{"variations":[{"label":"Balanced","text":"..."},{"label":"Direct & Punchy","text":"..."},{"label":"Academic","text":"..."}]}
+Each "text" value is plain text with no markdown. No code fences, no commentary.`;
+
+function parseVariations(raw: string): { label: string; text: string }[] | null {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(cleaned.slice(start, end + 1));
+    if (!Array.isArray(parsed?.variations)) return null;
+    const out: { label: string; text: string }[] = [];
+    for (let i = 0; i < VARIATION_LABELS.length; i++) {
+      const t = parsed.variations[i]?.text;
+      if (typeof t !== "string" || t.trim().length === 0) return null;
+      out.push({ label: VARIATION_LABELS[i], text: t });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 // ── MAIN SERVER ────────────────────────────────────────────────────────────
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -513,7 +575,11 @@ DOCUMENT TYPE: ${dt.replace("_", " ")}
 REGISTER: ${registerNotes[dt]}
 
 CRITICAL ARCHITECTURAL CONSTRAINT:
-Process this text at the sentence level, not at the macro paragraph level. Every single sentence must be examined for auditory naturalness, AI signature elimination, structural uniqueness, and conversational authenticity.
+First reconstruct each paragraph as a whole idea (see below), then examine every single sentence of the result for auditory naturalness, AI signature elimination, structural uniqueness, and conversational authenticity.
+
+${RECONSTRUCTION_RULES}
+
+${docTypeVocabulary[dt]}
 
 ${intensityCores[level]}
 ${wordCountInstruction}
@@ -555,6 +621,30 @@ ABSOLUTE OUTPUT CONSTRAINTS:
 
     } else {
       // ── SINGLE-BLOCK PROCESSING for short/medium texts ─────────────────
+      // GAP 13: try for 3 variations in one trip; fall back to a single result.
+      const variationPrompt = `${systemPrompt}\n${VARIATION_INSTRUCTIONS}`;
+      let raw = await callHumanizerModel(LOVABLE_API_KEY, variationPrompt, preprocessedText);
+      if (!raw) {
+        raw = await callHumanizerModel(LOVABLE_API_KEY, variationPrompt, preprocessedText, FALLBACK_MODEL);
+      }
+      const parsed = raw ? parseVariations(raw) : null;
+      if (parsed) {
+        const variations = parsed
+          .map((v) => ({ label: v.label, text: postProcessText(v.text) }))
+          .filter((v) => v.text.length > 0);
+        if (variations.length === VARIATION_LABELS.length) {
+          return new Response(
+            JSON.stringify({
+              humanizedText: variations[0].text,
+              variations,
+              chunked: false,
+              intensity: level,
+            }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
       let result = await callHumanizerModel(
         LOVABLE_API_KEY,
         systemPrompt,
@@ -593,7 +683,12 @@ ABSOLUTE OUTPUT CONSTRAINTS:
     }
 
     return new Response(
-      JSON.stringify({ humanizedText: cleanedText, intensity: level }),
+      JSON.stringify({
+        humanizedText: cleanedText,
+        variations: [{ label: "Balanced", text: cleanedText }],
+        chunked: level === "full" && inputWordCount > 1500,
+        intensity: level,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
