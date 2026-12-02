@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Bot, Wand2, Target, LayoutTemplate, Save, Lock,
   PenLine, FlaskConical, BarChart3, File, ChevronDown,
@@ -419,6 +419,10 @@ const LandingPage: React.FC = () => {
         <div className="lp-footer-inner">
           <span className="lp-footer-logo">ROBASSISTER</span>
           <span className="lp-footer-note">Built for students. Powered by AI.</span>
+          <nav className="lp-footer-legal" aria-label="Legal">
+            <Link to="/terms" className="lp-footer-link">Terms</Link>
+            <Link to="/privacy" className="lp-footer-link">Privacy</Link>
+          </nav>
           <a href="https://robobuddy-writer.lovable.app" target="_blank" rel="noopener noreferrer" className="lp-footer-link">
             robobuddy-writer.lovable.app ↗
           </a>

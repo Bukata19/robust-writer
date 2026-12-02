@@ -95,6 +95,8 @@ export default {
         page: "var(--shadow-page)",
       },
       keyframes: {
+        "legal-rise": { from: { opacity: "0", transform: "translateY(14px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        "legal-glow": { "0%, 100%": { opacity: "0.6", transform: "translateX(-50%) scale(1)" }, "50%": { opacity: "1", transform: "translateX(-50%) scale(1.08)" } },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -129,6 +131,8 @@ export default {
         },
       },
       animation: {
+        "legal-rise": "legal-rise 0.55s cubic-bezier(0.22,1,0.36,1) both",
+        "legal-glow": "legal-glow 8s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.3s ease-out",

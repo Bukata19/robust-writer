@@ -385,6 +385,7 @@
 .lp-root .lp-footer-note { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--lp-fg-dim); letter-spacing: 0.05em; }
 .lp-root .lp-footer-link { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--lp-teal); text-decoration: none; letter-spacing: 0.05em; transition: opacity 0.2s; }
 .lp-root .lp-footer-link:hover { opacity: 0.7; }
+.lp-root .lp-footer-legal { display: flex; gap: 1.2rem; }
 
 @keyframes lp-fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 
