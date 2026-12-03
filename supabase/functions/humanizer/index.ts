@@ -274,15 +274,25 @@ const POLISH_RULES = `HOW TO REWRITE (polishing, not sabotage):
 - Replace hype ("massive advantage", "game-changer", "simply more elegant", "magic") with calm, accurate wording ("highly beneficial", "a more refined solution").
 - Flatten corporate jargon and rule-of-three lists ("clear objectives, realistic timelines, and consistent communication across all stakeholders") into plain wording ("well defined aims and suitable timescales along with good communication").
 - Prefer plain verbs and nouns over adverb chains ("efficiently", "seamlessly", "consistently").
+- GAP 22 FIX (human cadence, from Clever AI 0% outputs):
+  - Hedge naturally: use qualifiers like "often", "tend to", "usually", "sometimes", "generally", "merely", "can never really", "perceived" where a careful writer would. Avoid sounding absolutely certain.
+  - Say abstract things in plain everyday words: "who owns what" not "ownership structures", "pleasing regulatory bodies" not "regulatory compliance", "a big trend" not "a significant shift".
+  - Use British spelling and phrasing: "favour", "organisation", "licence", "at the outset", "in house".
+  - Natural connectors are fine: "Again,", "Equally,", "Furthermore,", "In parallel,", "As well as", "However,". Vary them; never repeat the same one twice in a row.
+  - Drop metaphors and idioms ("red tape", "moving target", "black boxes", "balancing act", "keep the lights on", "half the battle").
+  - Do not mirror the source sentence by sentence. Merge some sentences, split others, and reorder clauses inside a sentence so the rhythm differs from the input.
 
 BANNED (never use):
 - Trailing participle clauses tacked onto the end of a sentence: ", highlighting...", ", underscoring...", ", paving the way for...", ", showcasing...", ", ensuring...", ", reflecting...", ", emphasizing...", ", making it...". Make them a separate sentence or use "which"/"so".
 - Wrap-up openers: "Ultimately,", "In conclusion,", "Overall,", "In summary,", "All in all,".
-- "Not only X but also Y", "a testament to", "in today's fast-paced world", "it is important to note", "it's worth noting", "delve", "tapestry", "beacon", "realm", "landscape" (figurative), "pivotal", "seamless", "robust", "leverage", "navigate" (figurative), "foster", "Moreover", "Furthermore".
+- "Not only X but also Y", "a testament to", "in today's fast-paced world", "it is important to note", "it's worth noting", "delve", "tapestry", "beacon", "realm", "landscape" (figurative), "pivotal", "seamless", "robust", "leverage", "navigate" (figurative), "foster", "Moreover".
 - Em-dashes (—). Use commas, full stops or parentheses instead. Semicolons at most once.
 
 LOCKED TOKENS:
 - Tokens like [[E1]], [[E2]] stand for citations, numbers and quotes. Copy every token into your output exactly once, unchanged, in the sentence where its meaning belongs.
+
+EXAMPLES:
+- The example rewrites show style only. Never copy their sentences or wording into your answer. Rewrite the user's text freshly every time.
 
 OUTPUT:
 - Return ONLY the rewritten text. No preamble, labels, notes or markdown. Keep paragraph breaks as blank lines.`;
@@ -306,7 +316,27 @@ Such adaptability is highly beneficial. Segmentation of actions allows for effec
     before: `Effective project management requires clear objectives, realistic timelines, and consistent communication across all stakeholders. When teams establish measurable milestones early in the planning phase, they can identify potential bottlenecks before they disrupt workflow. Regular progress reviews allow managers to reallocate resources efficiently while keeping deliverables aligned with organizational goals. Ultimately, structured execution and transparent reporting help teams adapt to changing requirements and achieve sustainable outcomes.`,
     after: `Good project management involves well defined aims and suitable timescales along with good communication. Projects can define key performance indicators at an early stage in order to recognise areas of concern and so avoid them affecting a project. Progress can then be continually monitored so that staff and resources can be directed effectively and outputs remain in line with a company's aims. Good management therefore enables a project to successfully respond to evolving needs and so produce long-term results.`,
   },
+  {
+    before: `Choosing between building custom software or buying a pre-made product is one of the most consequential decisions a business can make. Most companies initially look at off-the-shelf commercial packages because they are easy to deploy, but they don't always fit every niche. If your internal workflows are truly unique, you often reach a point where a bespoke tool is the only way to get the job done properly. Of course, finding that alignment isn't just about functionality; it's a balancing act between your available budget, the reliability of the vendor, and your team's actual technical capacity to manage the system. Legal frameworks are just as critical but often get overlooked in the early stages. It is vital to nail down ownership structures from the start. If you are paying for a custom build, you need to know if you actually own the source code or if you are simply paying for a fancy license. Getting the licensing and copyright protections right isn't just bureaucratic red tape, it is how you manage intellectual property risks and keep the regulators happy. The financial side is also a moving target. Because software is never truly "finished," organizations have to constantly weigh the value of an upgrade cycle against the mounting costs of procurement. We are seeing a significant shift in how companies handle this; many are now prioritizing open systems to ensure different tools actually talk to one another. There is also a much stronger lean toward open-source software, as people have come to trust community-driven reliability over closed, proprietary black boxes.`,
+    after: `Deciding whether to develop or buy software is often one of the most important choices that a company must make. Initially, businesses tend to favour off-the shelf solutions as these are usually quick and simple to implement. However, sometimes these do not fully meet a company's specific needs. If an organisation has highly individual processes then frequently the most effective solution is a bespoke system. As well as ensuring that a system can match a business' requirements, a decision must also be made on what is affordable, how robust a supplier is and the level of in house IT skill available. Equally, although often neglected at the outset, legal issues are also key when implementing new systems. It is fundamental to define clearly who owns what. If a company is commissioning bespoke software, for example, it is essential to establish whether it will own the source code or merely be purchasing a 'branded' licence. Again, although this may seem like a purely administrative issue, it is central to both managing intellectual property and pleasing regulatory bodies. Furthermore, cost continues to be a variable consideration. Although software can never really be final, organisations must continually analyse the benefits of updating their systems alongside the increasing expenditure involved in acquiring new ones. Currently there is a big trend for companies to focus on implementing open systems so that different software can effectively communicate. In parallel, there is also a growing preference for open-source software as people now generally prefer the perceived higher quality of reliability associated with these; compared to the more secretive, proprietary systems.`,
+  },
 ];
+
+// GAP 23 FIX: share of the input's word trigrams that also appear in an example.
+function overlapRatio(input: string, example: string): number {
+  const grams = (t: string) => {
+    const w = t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+    const g = new Set<string>();
+    for (let i = 0; i + 2 < w.length; i++) g.add(`${w[i]} ${w[i + 1]} ${w[i + 2]}`);
+    return g;
+  };
+  const a = grams(input);
+  if (a.size === 0) return 0;
+  const b = grams(example);
+  let hit = 0;
+  for (const x of a) if (b.has(x)) hit++;
+  return hit / a.size;
+}
 
 // ── GAP 19 FIX: ENTITY LOCKING ─────────────────────────────────────────────
 // Citations, numbers and direct quotes are swapped for [[E#]] tokens before the
@@ -345,10 +375,11 @@ function unlockEntities(text: string, entities: string[]): { text: string; prese
 }
 
 // ── SHARED API CALL HELPER ─────────────────────────────────────────────────
-// GAP 10 FIX: primary openai/gpt-5.4-mini with penalties. Fallback
+// GAP 21 FIX: primary upgraded to openai/gpt-5.4 (full tier, accepts penalties).
+// GAP 10 FIX (history): primary was openai/gpt-5.4-mini with penalties. Fallback
 // google/gemini-3.8-flash rejects penalties ("Penalty is not enabled"), so
 // penalties are only sent to the primary model.
-const PRIMARY_MODEL = "openai/gpt-5.4-mini";
+const PRIMARY_MODEL = "openai/gpt-5.4";
 const FALLBACK_MODEL = "google/gemini-3.8-flash";
 
 type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
@@ -468,7 +499,9 @@ ${POLISH_RULES}
 
 The example rewrites you are shown are the quality and cadence target. Match their tone and sentence rhythm, not their topic.`;
 
-    const fewShot: ChatMsg[] = FEW_SHOT.flatMap((ex) => [
+    // GAP 23 FIX: if the user's text overlaps an example's "before", that example
+    // is dropped for this request so the model cannot paste its "after" back.
+    const fewShot: ChatMsg[] = FEW_SHOT.filter((ex) => overlapRatio(text, ex.before) < 0.2).flatMap((ex) => [
       { role: "user" as const, content: ex.before },
       { role: "assistant" as const, content: ex.after },
     ]);
