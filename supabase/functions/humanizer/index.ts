@@ -122,8 +122,9 @@ function preprocessText(input: string): string {
 // Runs after the model responds. Catches any signature words that survived,
 // strips markdown the model may have snuck in, and removes AI preambles.
 function postProcessText(text: string): string {
-  // Second pass on surviving signature words
-  let result = preprocessText(text);
+  // GAP 14 FIX: no random synonym swapping on output either; registry now only
+  // feeds the AI-tell counter for the "what was polished" summary.
+  let result = text;
 
   // Strip markdown formatting
   result = result
@@ -145,7 +146,7 @@ function postProcessText(text: string): string {
     /^(sure[,!.]?\s*)?(here\s+is|here's|below\s+is|the\s+following\s+is)\b[^:\n]*(rewritten|humani[sz]ed|revised|version|essay|text|draft)[^:\n]*:\s*/i,
     ""
   );
-  result = limitEmDashes(result, 1);
+  result = limitEmDashes(result, 0);
   result = result
     .split(/\n\n+/)
     .map(trimTrailingRestatement)
@@ -209,284 +210,200 @@ function chunkText(text: string, maxChunkWords = 400): string[] {
 }
 
 // ── INTENSITY CORES ────────────────────────────────────────────────────────
-// GAP 4 FIX: ZeroGPT-specific countermeasures added to all three levels.
-// GAP 5 FIX: Punctuation variation instruction added to moderate and full.
-// GAP 7 FIX: reduced em-dash/semicolon frequency — modern detectors now flag overuse
-// of both as a distinct AI tell. Also added banned formulaic transitions and a
-// concrete short → complex → informal-transition burstiness pattern to every level.
+// GAP 4–7 history: earlier passes added ZeroGPT countermeasures, punctuation
+// quotas and rhythm templates. GAP 15 FIX: those prescriptive quotas (forced
+// rhetorical questions, comma splices, "second most likely word" tricks, fixed
+// sentence-length gaps) produced the same mechanical fingerprint every time.
+// Clever-AI-style polishing replaces them: improve repetitive phrasing,
+// sentence variety, tone and readability while keeping the writer's structure.
+// The three levels now only scale HOW MUCH is reworded.
 const intensityCores: Record<string, string> = {
   subtle: `
-TASK: Perform granular, sentence-by-sentence refinement. This is precision polishing, not restructuring.
-
-SENTENCE-LEVEL REFINEMENT:
-- Examine every sentence individually for AI signature markers
-- Replace overused connectors: "furthermore" → "also" or restructure; "moreover" → cut or rephrase; "it is worth noting that" → delete the phrase and state the point directly
-- If a sentence starts with a dependent clause AND ends with a dependent clause (typical AI pattern), restructure so the independent clause is featured
-- Break any compound sentence with three or more clauses into shorter constructions
-
-STRUCTURAL VARIATION:
-- Identify any run of 2+ consecutive sentences with identical structure (Subject + Verb + Object)
-- Rewrite one of those sentences to begin differently — a participial phrase, a prepositional phrase, or a dependent clause
-- Ensure no two consecutive sentences start with the same word
-
-ZEROGPT-SPECIFIC COUNTERMEASURES:
-- Use the second or third most likely word choice at least once per paragraph — not obscure words, just slightly less predictable synonyms
-- Replace at least one explicit transitional phrase ("however," "therefore") with an implicit connection where ideas flow through context instead of a connector word
-- Add one brief parenthetical or slight qualification per 300 words — a realistic aside that humans include
-- Use at most one em-dash in the whole text, only where it clearly aids clarity; at most one semicolon, only where genuinely natural
-
-BANNED FORMULAIC TRANSITIONS (never use):
-- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
-
-RHYTHM PATTERN (concrete example to follow):
-- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
-- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
-
-PRESERVE EXACTLY:
-- Every fact, statistic, and piece of evidence
-- Overall argument flow and conclusion
-- Academic register appropriate to the document type`,
+INTENSITY: SUBTLE (light polish)
+- Keep most sentences recognisable. Reword only phrasing that sounds templated, repetitive or inflated.
+- Merge or split a sentence only where it clearly improves flow.
+- Keep paragraph order and sentence order.`,
 
   moderate: `
-TASK: Rewrite this text for authentic human cadence. Process every sentence individually for auditory naturalness and structural variation.
-
-SENTENCE-LEVEL AUDITORY ENGINEERING:
-- SCAN every sentence's word count. Create purposeful length variation:
-  * Include 2+ sentences of 4–8 words (punchy fragments)
-  * Include at least 1 sentence of 30–40 words (flowing, complex thought)
-  * Vary remaining sentences between 10–25 words — never the same length twice in succession
-- READ each sentence aloud mentally. If it sounds mechanical or rhythmic, break it apart and restructure
-- Use the second-most-obvious word choice occasionally — this increases perplexity scores
-
-AI SIGNATURE ELIMINATION:
-- Replace passive voice with active voice where a human writer naturally would
-- Break "While X is true, Y is also true" balanced constructions — commit to one side or reframe
-- Eliminate any sentence that starts with "This" followed by a noun restating the previous sentence's subject
-- Cut any sentence at the end of a paragraph that merely restates what the paragraph already said
-- If the original lists exactly 3 examples, rewrite to include 2 or 4 instead
-
-STRUCTURAL VARIATION:
-- No two consecutive sentences should start with the same word or grammatical structure
-- Vary paragraph openers: prepositional phrases, participial phrases, conjunctions, qualifiers ("Arguably," "In practice,")
-- Add contractions naturally where register allows (it's, doesn't, there's)
-
-HUMAN AUTHENTICITY MARKERS:
-- Optionally use one em-dash aside, only where it clearly aids clarity (never more than one)
-- Include one hedging phrase ("arguably," "in many cases," "this suggests") where appropriate
-- Allow one point to remain slightly underdeveloped — humans don't always fully elaborate
-
-PUNCTUATION VARIETY:
-- Use at most one semicolon, only where genuinely natural
-- Use at most one em-dash, only where it clearly aids clarity — prefer commas, parentheses or full stops
-- Allow one comma splice in informal or flowing passages — humans do this naturally
-
-BANNED FORMULAIC TRANSITIONS (never use):
-- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
-
-RHYTHM PATTERN (concrete example to follow):
-- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
-- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
-
-ZEROGPT-SPECIFIC COUNTERMEASURES:
-- BURSTINESS: The gap between the shortest and longest sentence in every paragraph must be at least 20 words. A paragraph where all sentences are 12–18 words fails this test.
-- TRANSITION DENSITY: Explicit transitional phrases ("however," "therefore," "consequently") are AI markers. Replace at least two with implicit transitions where ideas connect through context.
-- COHERENCE VARIATION: Add one sentence per 250 words that is slightly tangential or parenthetical — a brief aside, a qualification, a small personal observation. Humans do this constantly. Machines never do.
-
-PRESERVE EXACTLY:
-- Every fact, statistic, quote, name, and piece of evidence
-- Overall argument structure and conclusion
-- Academic register appropriate to the document type`,
+INTENSITY: MODERATE (natural rewrite)
+- Reword every sentence in plain, natural language while keeping each paragraph's ideas in the same order.
+- Merge short choppy sentences or split overloaded ones so lengths vary naturally, the way a careful writer's do.
+- Replace inflated or hyped wording with calm, accurate wording.`,
 
   full: `
-TASK: This is your final polished version of your own work. Completely rewrite at the sentence level for maximum human authenticity.
-
-SENTENCE-LEVEL AUDITORY ENGINEERING (non-negotiable):
-Process EVERY SINGLE SENTENCE individually:
-- Every paragraph must contain at least one sentence under 8 words AND at least one over 30 words
-- No two consecutive sentences should have similar word counts
-- Use short fragments for emphasis or rhythm shifts
-- Every complex idea should have a short, punchy sentence immediately before or after it
-- Read everything aloud mentally — if it sounds like a machine, rewrite it
-
-DESTROY EVERY AI PATTERN (sentence-by-sentence enforcement):
-- Any sentence starting with "This" + noun restating the previous sentence → DELETE or reframe
-- Any sentence that restates the paragraph's opening claim → DELETE or integrate
-- Triadic structures (lists of exactly 3 items) → rewrite to 2 or 4 items
-- "Not only X, but also Y" → rephrase entirely
-- Balanced "While X is true, Y is also important" → pick a side or reframe
-- "In conclusion," "To summarize," "In summary" → NEVER use. Use: "So," "Ultimately," "What this means," "The reality is"
-- "It is important to note that," "It should be mentioned that" → DELETE, state the point directly
-- Any sentence with three or more clauses connected by "and" or commas → split into 2–3 shorter sentences
-- AI signature words (delve, leverage, robust, multifaceted, nuanced, furthermore, moreover) → eliminate
-
-STRUCTURAL REWRITING:
-- Vary paragraph length dramatically — some 2 sentences, others 6+
-- Vary paragraph openers: prepositional phrases ("In practice..."), participial phrases ("Examining this..."), conjunctions ("But this..."), qualifiers ("Arguably...")
-- Move evidence earlier in some paragraphs, later in others — humans are inconsistent
-- Use at least one rhetorical question where it serves the argument
-- Start at least two sentences with a conjunction (But, Yet, So, And)
-- Break any run of three consecutive sentences with similar structure
-
-PUNCTUATION VARIETY:
-- Use at most one semicolon, only where genuinely natural
-- Use at most one em-dash, only where it clearly aids clarity — prefer commas, parentheses or full stops
-- Use a colon at least once to introduce an elaboration
-- Allow one or two comma splices — humans write these, especially in flowing passages
-- Vary sentence endings — not every sentence ends with a period. Use occasional questions.
-
-BANNED FORMULAIC TRANSITIONS (never use):
-- "Not only X but also Y", "A testament to", "Moreover", "Furthermore", "In today's fast-paced world"
-
-RHYTHM PATTERN (concrete example to follow):
-- Regularly use this sequence: one short punchy sentence (4–6 words), then a natural complex sentence, then a sentence opening with an informal transition ("And", "But", "Though").
-- Example: "The data tells a story. When researchers compared both groups over three years, the gap widened in ways nobody had predicted. But the cause stayed unclear."
-
-ZEROGPT-SPECIFIC COUNTERMEASURES:
-- PERPLEXITY: Use the second or third most likely word choice at least twice per paragraph — not obscure vocabulary, just unexpected but accurate word selections
-- BURSTINESS: Statistical variance of sentence lengths must be extreme. The gap between shortest and longest sentence in every paragraph must be 25+ words minimum. A flat variance profile is ZeroGPT's clearest signal.
-- TRANSITION DENSITY: Remove ALL explicit transitional phrases ("however," "therefore," "consequently," "furthermore," "thus"). Replace every one with implicit transitions where ideas connect through context and logic.
-- COHERENCE BREAKS: Add two sentences per 300 words that are slightly tangential — a brief qualification, a parenthetical thought, a moment of self-correction. These destroy the machine-perfect coherence ZeroGPT detects.
-- LEXICAL UNPREDICTABILITY: At least 3 times per 200 words, choose the second or third most statistically probable word instead of the most obvious one. This elevates the perplexity score that ZeroGPT measures.
-
-VOICE AND AUTHENTICITY:
-- Write with real commitment — no hedged AI-speak
-- Use contractions consistently where register permits (it's, doesn't, I've, that's, there's)
-- Include 3–4 hedging phrases naturally: "arguably," "in many cases," "this suggests," "one could argue," "tend to"
-- Allow ideas to feel slightly incomplete or exploratory — real writers don't resolve everything perfectly
-- The conclusion should feel like a genuine insight, not a mechanical summary
-
-ACADEMIC REGISTER BY DOCUMENT TYPE:
-- essay: confident student voice with personality, natural conviction
-- research_paper: authoritative without coldness, analytical precision with human cadence
-- report: direct and clear, professional but genuinely written
-- general: natural and clear, slightly informal where appropriate
-
-PRESERVE WITHOUT EXCEPTION:
-- Every single fact, statistic, date, name, quote, citation, and piece of evidence
-- The core argument and its logical structure
-- The conclusion reached by the original text
-
-ABSOLUTE OUTPUT CONSTRAINTS:
-- Return ONLY the rewritten text — no preamble, no explanation, no labels
-- Zero markdown: no bold, no italics, no headers, no bullet points, no code blocks
-- Plain text only, as if typed directly in a word processor`,
+INTENSITY: FULL (thorough rewrite)
+- Rewrite each paragraph freshly from its meaning. Sentence boundaries may change, but the paragraph's points, their order and the conclusion stay the same.
+- Choose ordinary, precise vocabulary over showy vocabulary. Let sentence length follow the thought, not a pattern.
+- Remove filler, hype and restatement. Every sentence should carry information.`,
 };
 
 // ── REGISTER NOTES ─────────────────────────────────────────────────────────
 const registerNotes: Record<string, string> = {
-  research_paper: "Maintain formal academic register. No slang. Contractions only where genuinely natural in academic discourse.",
-  report: "Write with clarity and directness. Concise sentences preferred. Professional tone but authentically human.",
-  essay: "Allow natural student voice. Mild personality is appropriate. Do not over-formalize.",
-  general: "Natural and clear. Conversational where appropriate. No forced academic register.",
+  research_paper: "Formal academic register. No slang. Avoid contractions.",
+  report: "Clear, direct and professional. Concise sentences.",
+  essay: "Confident student voice. Measured, not over-formal.",
+  general: "Natural and clear.",
 };
 
+// GAP 12 FIX: docType shapes vocabulary and citation tone.
+const docTypeVocabulary: Record<string, string> = {
+  general: "VOCABULARY: everyday, plain words.",
+  essay: "VOCABULARY: confident, argument-driven wording.",
+  research_paper: "VOCABULARY: precise discipline-appropriate terms, hedged claims where evidence is limited.",
+  report: "VOCABULARY: concrete, businesslike wording.",
+};
+
+// GAP 16 FIX: two output styles (Clever AI's real approach) replace the
+// fragile 3-variation JSON output. One plain-text result per request.
+const STYLES: Record<string, { label: string; rules: string }> = {
+  normal: {
+    label: "Normal",
+    rules: `STYLE: NORMAL. Natural, readable prose with an even, human tone. Plain connectors ("so", "but", "as a result", "again"). Moderately formal.`,
+  },
+  structured: {
+    label: "Clear & Structured",
+    rules: `STYLE: CLEAR & STRUCTURED. Measured, formal academic tone like the examples. Each sentence makes one point. Calm logical connectors ("as a result", "consequently", "therefore", "conversely", "as such"). Slightly British academic phrasing is fine.`,
+  },
+};
+
+// GAP 17 FIX: core polishing rules + AI-tell bans (incl. trailing participles).
+const POLISH_RULES = `HOW TO REWRITE (polishing, not sabotage):
+- Never add spelling mistakes, slang, filler or deliberately awkward phrasing.
+- Keep every paragraph, in the same order, with the same points. Do not invent facts or examples.
+- Turn rhetorical questions into direct statements ("To reach an older item? You move..." becomes "To reach an older item, each item above it must be moved").
+- Replace hype ("massive advantage", "game-changer", "simply more elegant", "magic") with calm, accurate wording ("highly beneficial", "a more refined solution").
+- Flatten corporate jargon and rule-of-three lists ("clear objectives, realistic timelines, and consistent communication across all stakeholders") into plain wording ("well defined aims and suitable timescales along with good communication").
+- Prefer plain verbs and nouns over adverb chains ("efficiently", "seamlessly", "consistently").
+
+BANNED (never use):
+- Trailing participle clauses tacked onto the end of a sentence: ", highlighting...", ", underscoring...", ", paving the way for...", ", showcasing...", ", ensuring...", ", reflecting...", ", emphasizing...", ", making it...". Make them a separate sentence or use "which"/"so".
+- Wrap-up openers: "Ultimately,", "In conclusion,", "Overall,", "In summary,", "All in all,".
+- "Not only X but also Y", "a testament to", "in today's fast-paced world", "it is important to note", "it's worth noting", "delve", "tapestry", "beacon", "realm", "landscape" (figurative), "pivotal", "seamless", "robust", "leverage", "navigate" (figurative), "foster", "Moreover", "Furthermore".
+- Em-dashes (—). Use commas, full stops or parentheses instead. Semicolons at most once.
+
+LOCKED TOKENS:
+- Tokens like [[E1]], [[E2]] stand for citations, numbers and quotes. Copy every token into your output exactly once, unchanged, in the sentence where its meaning belongs.
+
+OUTPUT:
+- Return ONLY the rewritten text. No preamble, labels, notes or markdown. Keep paragraph breaks as blank lines.`;
+
+// GAP 18 FIX: few-shot references supplied by the user (Clever AI outputs that
+// scored 0% AI). Sent as real user/assistant turns so the model copies cadence.
+const FEW_SHOT: { before: string; after: string }[] = [
+  {
+    before: `Define the stack data structure directly using formal terminology rather than an informal analogy. When you pull something off, it always comes from the highest layer - never from underneath or middle layers. This way of working means whatever arrived most recently leaves first; Specifically, this behavior is characterized as Last-In, First-Out (LIFO). To reach an older piece hiding far down inside? You shift each upper part aside before touching what's deep within. One spot controls access entirely: known as the peak area. Working here typically includes three fundamental operations. Every time fresh information arrives, it gets placed on top through a push. To grab or erase that latest entry, a pop pulls it away. Just wondering what sits up there without taking it down? A peek shows you. Though basic in idea, these structures quietly handle core tasks out of sight. Recursive processes in machines lean on them heavily.
+
+If you go the array route, arrays are constrained by static memory allocation or the overhead of dynamic resizing as the history grows. Linked lists, however, are naturally fluid. By dynamically adjusting memory usage based on active operations, these stacks eliminate the need for predefined undo limits. This prevents memory-related crashes without requiring a predicted step count.
+
+This flexibility is a massive advantage in software development. Treating actions as discrete nodes enables dynamic memory management, eliminates the need for element shifting, and prevents unnecessary pre-allocation. For anything requiring a "last-in, first-out" flow—like restoring a previous version of a digital layer—the linked list approach is simply more elegant. It provides a level of structural freedom that rigid arrays just can't match, making the entire experience smoother for both the coder and the end user.`,
+    after: `A stack is a particular type of data structure. Items are always removed from the top of the structure, and so never the middle or lower levels. As a result, the last item added is the first to be removed. This is often summarised as Last-In, First-Out. In order to manipulate an earlier item that lies much lower down, each item above it needs to be moved out of the way. There is one central location for interaction with a stack, the top. Usually there are 3 main functions which can be carried out. New items can be added to the top of the stack (push). Pop is used to remove and retrieve the topmost item. And if you were merely interested in viewing the topmost item then 'peek' will allow this. Although the underlying principle is relatively straightforward, these data structures effectively carry out essential functions behind the scenes. Recursion is also highly dependent upon stacks.
+
+Arrays are problematic as they either have fixed memory space or incur additional costs when their size must change. Conversely, a linked list has an intrinsically adaptable structure. As such, the memory a stack utilises can be automatically manipulated in line with current activity. Consequently, there is no necessity for an estimated number of steps to be taken into account and thus no risk of a memory related programme failure.
+
+Such adaptability is highly beneficial. Segmentation of actions allows for effective memory control, and avoids the need to reposition items. In addition, over-reservation of memory is avoided. For situations which require last-in, first-out functionality, for example to revert to an earlier version of a digital object, the use of a linked list proves to be a far more refined solution. The adaptable nature of a linked list surpasses that of an array and therefore results in an improved experience for both programmer and user.`,
+  },
+  {
+    before: `Effective project management requires clear objectives, realistic timelines, and consistent communication across all stakeholders. When teams establish measurable milestones early in the planning phase, they can identify potential bottlenecks before they disrupt workflow. Regular progress reviews allow managers to reallocate resources efficiently while keeping deliverables aligned with organizational goals. Ultimately, structured execution and transparent reporting help teams adapt to changing requirements and achieve sustainable outcomes.`,
+    after: `Good project management involves well defined aims and suitable timescales along with good communication. Projects can define key performance indicators at an early stage in order to recognise areas of concern and so avoid them affecting a project. Progress can then be continually monitored so that staff and resources can be directed effectively and outputs remain in line with a company's aims. Good management therefore enables a project to successfully respond to evolving needs and so produce long-term results.`,
+  },
+];
+
+// ── GAP 19 FIX: ENTITY LOCKING ─────────────────────────────────────────────
+// Citations, numbers and direct quotes are swapped for [[E#]] tokens before the
+// model sees them and restored afterwards, so they can never be altered.
+const ENTITY_PATTERNS: RegExp[] = [
+  /\([A-Z][A-Za-z'’\-]+(?:\s+(?:et al\.|and|&)\s*[A-Z]?[A-Za-z'’\-]*)*,?\s+\d{4}[a-z]?(?:,\s*p+\.\s*\d+(?:[-–]\d+)?)?\)/g, // (Smith, 2024)
+  /\[\d+(?:[,–-]\s*\d+)*\]/g,                                   // [1], [2-4]
+  /"[^"\n]{3,300}"|“[^”\n]{3,300}”/g,                          // "quotes"
+  /\b\d+(?:[.,]\d+)*\s?(?:%|percent|per cent)/gi,               // 45%, 3.5 percent
+  /[$£€K]\s?\d+(?:[.,]\d+)*(?:\s?(?:million|billion|m|bn))?/g,  // $20, K50
+  /\b(?:1[5-9]|20)\d{2}\b/g,                                    // years
+];
+
+function lockEntities(text: string): { locked: string; entities: string[] } {
+  const entities: string[] = [];
+  let locked = text;
+  for (const re of ENTITY_PATTERNS) {
+    locked = locked.replace(re, (m) => {
+      if (/\[\[E\d+\]\]/.test(m)) return m;
+      entities.push(m);
+      return `[[E${entities.length}]]`;
+    });
+  }
+  return { locked, entities };
+}
+
+function unlockEntities(text: string, entities: string[]): { text: string; preserved: number } {
+  let preserved = 0;
+  const out = text.replace(/\[\[\s*E(\d+)\s*\]\]/g, (_m, n: string) => {
+    const v = entities[Number(n) - 1];
+    if (v === undefined) return "";
+    preserved++;
+    return v;
+  });
+  return { text: out, preserved };
+}
+
 // ── SHARED API CALL HELPER ─────────────────────────────────────────────────
-// Centralises the API call so chunked and single-block calls use the same config.
-// Sampling config lives here so chunked and single-block calls stay identical.
-// GAP 10 FIX: primary moved to openai/gpt-5.4-mini (verified live: accepts
-// temperature 0.95 + penalties). Fallback google/gemini-3.8-flash rejects penalties
-// ("Penalty is not enabled"), so penalties are only sent to the primary model.
+// GAP 10 FIX: primary openai/gpt-5.4-mini with penalties. Fallback
+// google/gemini-3.8-flash rejects penalties ("Penalty is not enabled"), so
+// penalties are only sent to the primary model.
 const PRIMARY_MODEL = "openai/gpt-5.4-mini";
 const FALLBACK_MODEL = "google/gemini-3.8-flash";
 
+type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
+
 async function callHumanizerModel(
   apiKey: string,
-  systemPrompt: string,
-  userText: string,
-  model: string = PRIMARY_MODEL
+  messages: ChatMsg[],
+  model: string,
 ): Promise<string | null> {
-  const response = await fetch(
-    "https://ai.gateway.lovable.dev/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userText },
-        ],
-        temperature: 0.95,       // High entropy for lexical unpredictability
-        top_p: 0.95,             // Nucleus sampling for natural variation
-        ...(model === PRIMARY_MODEL
-          ? { frequency_penalty: 0.65, presence_penalty: 0.45 }
-          : {}),
-      }),
-    }
-  );
-
+  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: 0.95,
+      top_p: 0.95,
+      ...(model === PRIMARY_MODEL ? { frequency_penalty: 0.65, presence_penalty: 0.45 } : {}),
+    }),
+  });
   if (!response.ok) {
     console.error(`humanizer model ${model} failed: ${response.status} ${(await response.text()).slice(0, 500)}`);
     return null;
   }
   const data = await response.json();
-  return data.choices?.[0]?.message?.content ?? null;
+  const content = data.choices?.[0]?.message?.content;
+  return typeof content === "string" && content.trim() ? content : null;
 }
 
-// GAP 11 FIX: paragraph-level thought reconstruction is now the PRIMARY defense
-// against AI-pattern detection. The model reads each paragraph as one complete idea
-// (core claim + supporting point) and rebuilds it in natural voice rather than
-// translating line by line. The aiSignatureWords replacer (GAP 1/GAP 8) is kept
-// unchanged as a zero-cost safety net for residual AI vocabulary — the two
-// techniques are complementary, not competing.
-const RECONSTRUCTION_RULES = `PARAGRAPH-LEVEL RECONSTRUCTION (PRIMARY TECHNIQUE):
-- Read each paragraph as ONE complete idea: identify its core claim and its supporting point(s).
-- Then rebuild the paragraph from that idea in your own natural voice. Do NOT translate or paraphrase line by line; sentence order, sentence boundaries and emphasis may all change.
-- Every fact, number, name, quote and citation must survive the rebuild.
+// GAP 20 FIX: returns which model actually answered (modelUsed transparency).
+async function callWithFallback(apiKey: string, messages: ChatMsg[]): Promise<{ text: string; model: string } | null> {
+  const primary = await callHumanizerModel(apiKey, messages, PRIMARY_MODEL);
+  if (primary) return { text: primary, model: PRIMARY_MODEL };
+  console.warn(`Primary model failed, attempting fallback to ${FALLBACK_MODEL}`);
+  const fb = await callHumanizerModel(apiKey, messages, FALLBACK_MODEL);
+  return fb ? { text: fb, model: FALLBACK_MODEL } : null;
+}
 
-BANNED FORMULAIC FILLER (never use, rephrase the idea instead):
-- "Not only X but also Y" constructions
-- "A testament to"
-- "In today's fast-paced world" and similar scene-setting openers
-- "Moreover" and "Furthermore"
-- "It is crucial to note" / "It is important to note"
-- "Delve" (any form), "Tapestry", "Beacon"`;
+const AI_TELLS = [
+  ...Object.keys(aiSignatureWords),
+  "ultimately", "highlighting", "paving the way", "showcasing", "underscoring", "game-changer", "massive advantage",
+];
 
-// GAP 12 FIX: docType shapes vocabulary and citation tone. It is layered on top of
-// the existing Subtle/Moderate/Full intensity blocks without restructuring them.
-const docTypeVocabulary: Record<string, string> = {
-  general: "VOCABULARY: everyday, plain words. Keep any citations exactly as given.",
-  essay: "VOCABULARY: confident, personal, argument-driven wording. Keep any citations exactly as given.",
-  research_paper: "VOCABULARY: precise discipline-appropriate terms, hedged claims where evidence is limited. Citations and reference markers must be preserved exactly and in place.",
-  report: "VOCABULARY: concrete, businesslike wording, short declarative sentences. Keep figures and source references exactly as given.",
-};
-
-// GAP 13 FIX: three variations generated in a single model trip (non-chunked texts
-// only). Chunked long texts keep the existing one-result-per-chunk flow because
-// stitching three coherent variations across chunks is unsolved.
-const VARIATION_LABELS = ["Balanced", "Direct & Punchy", "Academic"] as const;
-const VARIATION_INSTRUCTIONS = `
-THREE VARIATIONS:
-Produce THREE genuinely distinct rewrites of the same text, each reconstructed independently:
-1. "Balanced" (recommended): natural, even-handed voice.
-2. "Direct & Punchy": shorter sentences, active verbs, minimal hedging.
-3. "Academic": more formal, measured, analytical register.
-OUTPUT FORMAT (overrides the plain-text output rule for the wrapper only): return ONLY a JSON object of the form
-{"variations":[{"label":"Balanced","text":"..."},{"label":"Direct & Punchy","text":"..."},{"label":"Academic","text":"..."}]}
-Each "text" value is plain text with no markdown. No code fences, no commentary.`;
-
-function parseVariations(raw: string): { label: string; text: string }[] | null {
-  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(cleaned.slice(start, end + 1));
-    if (!Array.isArray(parsed?.variations)) return null;
-    const out: { label: string; text: string }[] = [];
-    for (let i = 0; i < VARIATION_LABELS.length; i++) {
-      const t = parsed.variations[i]?.text;
-      if (typeof t !== "string" || t.trim().length === 0) return null;
-      out.push({ label: VARIATION_LABELS[i], text: t });
-    }
-    return out;
-  } catch {
-    return null;
+function countAiTells(text: string): number {
+  const lower = text.toLowerCase();
+  let n = 0;
+  for (const t of new Set(AI_TELLS)) {
+    const re = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
+    n += (lower.match(re) ?? []).length;
   }
+  return n + (text.match(/—/g) ?? []).length;
 }
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 // ── MAIN SERVER ────────────────────────────────────────────────────────────
 serve(async (req) => {
@@ -496,12 +413,7 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -511,15 +423,9 @@ serve(async (req) => {
 
     const token = authHeader.slice(7).trim();
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !userData?.user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    if (userError || !userData?.user) return json({ error: "Unauthorized" }, 401);
 
-    // Per-user rate limit. Fails OPEN if the check itself errors so a limiter
-    // hiccup never blocks legitimate users.
+    // Per-user rate limit. Fails OPEN if the check itself errors.
     const { data: rlAllowed, error: rlError } = await supabase.rpc("check_rate_limit", {
       p_fn: "humanizer",
       p_limit: 12,
@@ -528,175 +434,91 @@ serve(async (req) => {
     if (rlError) {
       console.error("rate limit check failed:", rlError.message);
     } else if (rlAllowed === false) {
-      return new Response(
-        JSON.stringify({ error: "Rate limit exceeded. Please slow down and try again shortly." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return json({ error: "Rate limit exceeded. Please slow down and try again shortly." }, 429);
     }
 
-    const { text, intensity, docType, targetWordCount } = await req.json();
+    const { text, intensity, docType, targetWordCount, style } = await req.json();
 
-    if (!text || typeof text !== "string" || text.trim().length === 0) {
-      return new Response(
-        JSON.stringify({ error: "Text is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (text.length > 25000) {
-      return new Response(
-        JSON.stringify({ error: "Text exceeds 25,000 character limit" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    if (!text || typeof text !== "string" || text.trim().length === 0) return json({ error: "Text is required" }, 400);
+    if (text.length > 25000) return json({ error: "Text exceeds 25,000 character limit" }, 400);
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      return new Response(
-        JSON.stringify({ error: "AI service is not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    if (!LOVABLE_API_KEY) return json({ error: "AI service is not configured" }, 500);
 
     const level = intensity && intensityCores[intensity] ? intensity : "moderate";
     const dt = docType && personaMap[docType] ? docType : "general";
-
-    // ── GAP 1: PRE-PROCESS before building the system prompt ──────────────
-    const preprocessedText = preprocessText(text);
+    const st = style && STYLES[style] ? style : "normal";
 
     let wordCountInstruction = "";
-    if (targetWordCount && typeof targetWordCount === "number" && targetWordCount > 0) {
-      wordCountInstruction = `\nTARGET LENGTH: Approximately ${targetWordCount} words. Expand or compress naturally — do not pad with filler or cut key arguments to hit this number.`;
+    if (typeof targetWordCount === "number" && targetWordCount > 0) {
+      wordCountInstruction = `\nTARGET LENGTH: Approximately ${targetWordCount} words. Expand or compress naturally without padding or cutting key points.`;
     }
 
-    const systemPrompt = `You are ${personaMap[dt]}. The text below is your own rough draft. You are now rewriting it as your final, polished submission.
+    const systemPrompt = `You are ${personaMap[dt]}, revising a draft into clean, natural writing a real person would submit.
 
 DOCUMENT TYPE: ${dt.replace("_", " ")}
 REGISTER: ${registerNotes[dt]}
-
-CRITICAL ARCHITECTURAL CONSTRAINT:
-First reconstruct each paragraph as a whole idea (see below), then examine every single sentence of the result for auditory naturalness, AI signature elimination, structural uniqueness, and conversational authenticity.
-
-${RECONSTRUCTION_RULES}
-
 ${docTypeVocabulary[dt]}
 
+${STYLES[st].rules}
 ${intensityCores[level]}
 ${wordCountInstruction}
 
-ABSOLUTE OUTPUT CONSTRAINTS:
-- Return ONLY the rewritten text. No preamble, no explanation, no labels.
-- Zero markdown formatting of any kind — no bold, no italics, no headers, no bullets.
-- Plain text only, as if typed in a word processor.
-- The output must read as if written entirely by a real person.`;
+${POLISH_RULES}
 
-    const inputWordCount = preprocessedText.split(/\s+/).length;
-    let finalText = "";
+The example rewrites you are shown are the quality and cadence target. Match their tone and sentence rhythm, not their topic.`;
 
-    // ── GAP 6: CHUNKING for long full-intensity texts ─────────────────────
-    // Texts over 1500 words processed in chunks to prevent uniform
-    // transformation patterns that ZeroGPT detects in single-block processing.
-    if (level === "full" && inputWordCount > 1500) {
-      const chunks = chunkText(preprocessedText, 400);
-      const processedChunks: string[] = [];
+    const fewShot: ChatMsg[] = FEW_SHOT.flatMap((ex) => [
+      { role: "user" as const, content: ex.before },
+      { role: "assistant" as const, content: ex.after },
+    ]);
 
-      for (const chunk of chunks) {
-        let result = await callHumanizerModel(LOVABLE_API_KEY, systemPrompt, chunk);
+    // GAP 14 FIX: random synonym pre-swapping removed from the input path (it
+    // broke syntax and fed the model awkward text). Locking happens instead.
+    const { locked, entities } = lockEntities(text);
+    const inputWordCount = text.split(/\s+/).length;
+    const chunked = inputWordCount > 1500;
+    const chunks = chunked ? chunkText(locked, 400) : [locked];
 
-        // Per-chunk fallback to Gemini if Claude fails
-        if (!result) {
-          result = await callHumanizerModel(
-            LOVABLE_API_KEY,
-            systemPrompt,
-            chunk,
-            FALLBACK_MODEL
-          );
-        }
-
-        // If both fail for this chunk, keep the preprocessed original
-        processedChunks.push(result ? postProcessText(result) : chunk);
-      }
-
-      finalText = processedChunks.join("\n\n");
-
-    } else {
-      // ── SINGLE-BLOCK PROCESSING for short/medium texts ─────────────────
-      // GAP 13: try for 3 variations in one trip; fall back to a single result.
-      const variationPrompt = `${systemPrompt}\n${VARIATION_INSTRUCTIONS}`;
-      let raw = await callHumanizerModel(LOVABLE_API_KEY, variationPrompt, preprocessedText);
-      if (!raw) {
-        raw = await callHumanizerModel(LOVABLE_API_KEY, variationPrompt, preprocessedText, FALLBACK_MODEL);
-      }
-      const parsed = raw ? parseVariations(raw) : null;
-      if (parsed) {
-        const variations = parsed
-          .map((v) => ({ label: v.label, text: postProcessText(v.text) }))
-          .filter((v) => v.text.length > 0);
-        if (variations.length === VARIATION_LABELS.length) {
-          return new Response(
-            JSON.stringify({
-              humanizedText: variations[0].text,
-              variations,
-              chunked: false,
-              intensity: level,
-            }),
-            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-      }
-
-      let result = await callHumanizerModel(
-        LOVABLE_API_KEY,
-        systemPrompt,
-        preprocessedText
-      );
-
-      if (!result) {
-        // Primary model failed — fallback to Gemini
-        console.warn(`Primary model failed, attempting fallback to ${FALLBACK_MODEL}`);
-        result = await callHumanizerModel(
-          LOVABLE_API_KEY,
-          systemPrompt,
-          preprocessedText,
-          FALLBACK_MODEL
-        );
-      }
-
-      if (!result || result.trim().length === 0) {
-        return new Response(
-          JSON.stringify({ error: "Humanizer returned an empty response. Please try again." }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      finalText = result;
+    const outputs: string[] = [];
+    const modelsUsed = new Set<string>();
+    for (const chunk of chunks) {
+      const r = await callWithFallback(LOVABLE_API_KEY, [
+        { role: "system", content: systemPrompt },
+        ...fewShot,
+        { role: "user", content: chunk },
+      ]);
+      if (r) modelsUsed.add(r.model);
+      outputs.push(r ? r.text : chunk);
+    }
+    if (modelsUsed.size === 0) {
+      return json({ error: "Humanizer returned an empty response. Please try again." }, 500);
     }
 
-    // ── GAP 3: POST-PROCESS the final assembled text ───────────────────────
-    const cleanedText = postProcessText(finalText);
+    const cleaned = postProcessText(outputs.join("\n\n"));
+    const { text: finalText, preserved } = unlockEntities(cleaned, entities);
+    if (!finalText.trim()) return json({ error: "Humanizer returned an empty response. Please try again." }, 500);
 
-    if (!cleanedText || cleanedText.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "Humanizer returned an empty response. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const tellsBefore = countAiTells(text);
+    const tellsAfter = countAiTells(finalText);
+    const modelUsed = modelsUsed.has(FALLBACK_MODEL) ? FALLBACK_MODEL : PRIMARY_MODEL;
 
-    return new Response(
-      JSON.stringify({
-        humanizedText: cleanedText,
-        variations: [{ label: "Balanced", text: cleanedText }],
-        chunked: level === "full" && inputWordCount > 1500,
-        intensity: level,
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-
+    return json({
+      humanizedText: finalText,
+      variations: [{ label: STYLES[st].label, text: finalText }],
+      chunked,
+      intensity: level,
+      style: st,
+      modelUsed,
+      usedFallback: modelsUsed.has(FALLBACK_MODEL),
+      summary: {
+        aiPhrasesRemoved: Math.max(0, tellsBefore - tellsAfter),
+        entitiesLocked: entities.length,
+        entitiesPreserved: Math.min(preserved, entities.length),
+      },
+    });
   } catch (e) {
     console.error("Humanizer error:", e);
-    return new Response(
-      JSON.stringify({ error: "An unexpected error occurred" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return json({ error: "An unexpected error occurred" }, 500);
   }
 });
