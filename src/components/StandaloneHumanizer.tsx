@@ -10,7 +10,12 @@ import HumanizerResult, {
   HumanizingBadge,
   OutputSkeleton,
   toVariations,
+  StylePicker,
+  AiDisclaimer,
+  PolishSummary,
   type HumanizerVariation,
+  type HumanizerStyle,
+  type HumanizerResponse,
 } from '@/components/HumanizerResult';
 
 // Hard cap enforced by the humanizer Edge Function. Keep in lockstep with
@@ -53,6 +58,8 @@ const StandaloneHumanizer: React.FC = () => {
   const [customWordCount, setCustomWordCount] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [docType, setDocType] = useState<HumanizerDocType>('general');
+  const [style, setStyle] = useState<HumanizerStyle>('normal');
+  const [meta, setMeta] = useState<Pick<HumanizerResponse, 'modelUsed' | 'usedFallback' | 'summary'>>({});
   const [variations, setVariations] = useState<HumanizerVariation[] | null>(null);
   const [chunked, setChunked] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -95,13 +102,14 @@ const StandaloneHumanizer: React.FC = () => {
     setActiveIdx(0);
     try {
       const { data, error } = await supabase.functions.invoke('humanizer', {
-        body: { text, intensity, docType, targetWordCount: twc },
+        body: { text, intensity, docType, style, targetWordCount: twc },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setOriginalText(text);
       setVariations(toVariations(data));
       setChunked(!!data.chunked);
+      setMeta({ modelUsed: data.modelUsed, usedFallback: data.usedFallback, summary: data.summary });
     } catch (err: any) {
       await logAiFailure('humanizer:tools', err);
       const msg = err?.message || 'Humanizer failed';
@@ -198,6 +206,12 @@ const StandaloneHumanizer: React.FC = () => {
             </div>
           </div>
 
+          {/* Style */}
+          <div className="mt-4">
+            <p className="text-xs font-medium text-foreground mb-2">Style</p>
+            <StylePicker value={style} onChange={setStyle} />
+          </div>
+
           {/* Intensity */}
           <div className="mt-4">
             <p className="text-xs font-medium text-foreground mb-2">Intensity</p>
@@ -284,6 +298,9 @@ const StandaloneHumanizer: React.FC = () => {
               </>
             )}
           </Button>
+          <div className="mt-2">
+            <AiDisclaimer />
+          </div>
         </div>
 
         {/* ── RESULT ── */}
@@ -351,11 +368,16 @@ const StandaloneHumanizer: React.FC = () => {
                 showChanges={showChanges}
                 onShowChangesChange={setShowChanges}
               />
-            ) : (
+            ) : null}
+            {!loading && variations ? (
+              <div className="mt-3">
+                <PolishSummary {...meta} />
+              </div>
+            ) : !loading ? (
               <span className="text-muted-foreground text-xs">
                 The humanized version will appear here.
               </span>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

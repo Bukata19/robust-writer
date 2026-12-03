@@ -10,7 +10,75 @@ export interface HumanizerResponse {
   humanizedText: string;
   variations?: HumanizerVariation[];
   chunked?: boolean;
+  modelUsed?: string;
+  usedFallback?: boolean;
+  summary?: HumanizerSummary;
 }
+
+export interface HumanizerSummary {
+  aiPhrasesRemoved: number;
+  entitiesLocked: number;
+  entitiesPreserved: number;
+}
+
+export type HumanizerStyle = 'normal' | 'structured';
+export const STYLE_OPTIONS: { key: HumanizerStyle; label: string; help: string }[] = [
+  { key: 'normal', label: 'Normal', help: 'Natural, readable tone' },
+  { key: 'structured', label: 'Clear & Structured', help: 'Measured, formal academic tone' },
+];
+
+/** Style pill picker shared by the Tools tab and the Editor sidebar. */
+export const StylePicker: React.FC<{ value: HumanizerStyle; onChange: (s: HumanizerStyle) => void }> = ({ value, onChange }) => (
+  <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Writing style">
+    {STYLE_OPTIONS.map(({ key, label, help }) => (
+      <button
+        key={key}
+        type="button"
+        role="radio"
+        aria-checked={value === key}
+        title={help}
+        onClick={() => onChange(key)}
+        className={`focus-ring rounded-md px-2 py-2 text-xs font-medium transition-all ${
+          value === key
+            ? 'bg-primary text-primary-foreground shadow-sm'
+            : 'bg-secondary/60 border border-border text-muted-foreground hover:text-foreground'
+        }`}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
+/** Small "AI can make mistakes" notice shown under the Humanizer. */
+export const AiDisclaimer: React.FC = () => (
+  <p className="text-[11px] leading-relaxed text-muted-foreground/80">
+    RobAssister is AI and can make mistakes. Check facts, citations and meaning before you submit, and follow your school's rules on AI use.
+  </p>
+);
+
+/** "What was polished" line + which model handled the request. */
+export const PolishSummary: React.FC<{ summary?: HumanizerSummary; modelUsed?: string; usedFallback?: boolean }> = ({ summary, modelUsed, usedFallback }) => {
+  if (!summary && !modelUsed) return null;
+  const bits: string[] = [];
+  if (summary) {
+    if (summary.aiPhrasesRemoved > 0) bits.push(`${summary.aiPhrasesRemoved} AI-sounding phrase${summary.aiPhrasesRemoved === 1 ? '' : 's'} removed`);
+    if (summary.entitiesLocked > 0) bits.push(`${summary.entitiesPreserved}/${summary.entitiesLocked} citations, numbers & quotes kept exact`);
+    if (bits.length === 0) bits.push('Phrasing and rhythm polished');
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+      {bits.map((b) => (
+        <span key={b} className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary">{b}</span>
+      ))}
+      {modelUsed && (
+        <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-muted-foreground" title="Model that wrote this result">
+          {modelUsed.split('/').pop()}{usedFallback ? ' (backup)' : ''}
+        </span>
+      )}
+    </div>
+  );
+};
 
 /** Normalises an Edge Function response into a non-empty variations list. */
 export function toVariations(data: HumanizerResponse): HumanizerVariation[] {
@@ -19,10 +87,11 @@ export function toVariations(data: HumanizerResponse): HumanizerVariation[] {
 }
 
 const STATUS_MESSAGES = [
-  'Scanning sentence structure…',
-  'Restructuring paragraph arguments…',
-  'Polishing natural tone…',
-  'Synthesizing variations…',
+  'Locking citations & numbers…',
+  'Spotting repetitive phrasing…',
+  'Smoothing sentence rhythm…',
+  'Polishing tone & readability…',
+  'Finishing up…',
 ];
 
 const DIFF_TIMEOUT_MS = 1000;
@@ -43,7 +112,8 @@ export const HumanizerProgress: React.FC<{ loading: boolean }> = ({ loading }) =
     }
     setProgress(4);
     const bar = window.setInterval(() => {
-      setProgress((p) => (p >= 92 ? 92 : p + (92 - p) * 0.08));
+      // Decelerating: fast at first, slows as it nears 95%.
+      setProgress((p) => (p >= 95 ? 95 : p + (95 - p) * 0.06));
     }, 300);
     const msg = window.setInterval(() => {
       setMsgIdx((i) => (i + 1) % STATUS_MESSAGES.length);
@@ -57,13 +127,18 @@ export const HumanizerProgress: React.FC<{ loading: boolean }> = ({ loading }) =
   if (!loading) return null;
   return (
     <div className="space-y-1.5" role="status" aria-live="polite">
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+      <div className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+          className="relative h-full overflow-hidden rounded-full bg-primary shadow-[0_0_12px_hsl(var(--primary)/0.6)] transition-[width] duration-300 ease-out motion-reduce:transition-none"
           style={{ width: `${progress}%` }}
-        />
+        >
+          <div className="skeleton-shimmer absolute inset-0 opacity-40 motion-reduce:hidden" />
+        </div>
       </div>
-      <p className="text-[11px] text-muted-foreground">{STATUS_MESSAGES[msgIdx]}</p>
+      <div className="flex items-center justify-between text-[11px]">
+        <p key={msgIdx} className="text-muted-foreground animate-fade-in motion-reduce:animate-none">{STATUS_MESSAGES[msgIdx]}</p>
+        <span className="tabular-nums text-primary">{Math.round(progress)}%</span>
+      </div>
     </div>
   );
 };
@@ -186,7 +261,7 @@ const HumanizerResult: React.FC<Props> = ({
       )}
       {chunked && (
         <p className="text-[11px] text-muted-foreground">
-          Long texts get one polished result; shorter texts get 3 to choose from.
+          Long text was polished in sections so the whole piece fits.
         </p>
       )}
       <div className="flex items-center justify-between">

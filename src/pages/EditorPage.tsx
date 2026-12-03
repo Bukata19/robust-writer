@@ -3,7 +3,12 @@ import HumanizerResultView, {
   HumanizingBadge,
   OutputSkeleton,
   toVariations,
+  StylePicker,
+  AiDisclaimer,
+  PolishSummary,
   type HumanizerVariation,
+  type HumanizerStyle,
+  type HumanizerResponse,
 } from '@/components/HumanizerResult';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -392,6 +397,8 @@ const EditorPage: React.FC = () => {
   const [humanizerResult, setHumanizerResult] = useState<{ original: string; humanized: string; variations: HumanizerVariation[]; chunked: boolean; from: number; to: number } | null>(null);
   const [humanizerActiveIdx, setHumanizerActiveIdx] = useState(0);
   const [humanizerShowChanges, setHumanizerShowChanges] = useState(true);
+  const [humanizerStyle, setHumanizerStyle] = useState<HumanizerStyle>('normal');
+  const [humanizerMeta, setHumanizerMeta] = useState<Pick<HumanizerResponse, 'modelUsed' | 'usedFallback' | 'summary'>>({});
   const [wordCountMode, setWordCountMode] = useState<'unchanged' | 'preset' | 'custom'>('unchanged');
   const [presetWordCount, setPresetWordCount] = useState<number>(500);
   const [customWordCount, setCustomWordCount] = useState<string>('');
@@ -824,13 +831,14 @@ usePageTitle(
     try {
       const twc = wordCountMode === 'preset' ? presetWordCount : wordCountMode === 'custom' ? (parseInt(customWordCount) || null) : null;
       const { data, error } = await supabase.functions.invoke('humanizer', {
-        body: { text: selectedText, intensity: humanizerIntensity, docType: doc?.doc_type || 'general', targetWordCount: twc },
+        body: { text: selectedText, intensity: humanizerIntensity, docType: doc?.doc_type || 'general', style: humanizerStyle, targetWordCount: twc },
       });
 
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
       const vars = toVariations(data);
+      setHumanizerMeta({ modelUsed: data.modelUsed, usedFallback: data.usedFallback, summary: data.summary });
       setHumanizerResult({ original: selectedText, humanized: vars[0].text, variations: vars, chunked: !!data.chunked, from: humFrom, to: humTo });
     } catch (err: any) {
       void logAiFailure('humanizer:editor', err);
@@ -838,7 +846,7 @@ usePageTitle(
     } finally {
       setHumanizing(false);
     }
-  }, [getSelectedText, wordCountMode, presetWordCount, customWordCount, humanizerIntensity, doc]);
+  }, [getSelectedText, wordCountMode, presetWordCount, customWordCount, humanizerIntensity, humanizerStyle, doc]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -1349,6 +1357,10 @@ usePageTitle(
           </div>
           <div className="p-3 space-y-4 overflow-y-auto flex-1 scrollbar-dark">
             <div>
+              <p className="text-xs text-muted-foreground mb-2">Style</p>
+              <StylePicker value={humanizerStyle} onChange={setHumanizerStyle} />
+            </div>
+            <div>
               <p className="text-xs text-muted-foreground mb-2">Intensity</p>
               <div className="flex gap-1">
                 {(['subtle', 'moderate', 'full'] as const).map((level) => (
@@ -1411,6 +1423,7 @@ usePageTitle(
               {humanizing ? 'Humanizing…' : 'Humanize Selection'}
             </Button>
             <p className="text-xs text-muted-foreground">Select text in the editor, then click above. Shortcut: Ctrl+H</p>
+            <AiDisclaimer />
 
             {humanizing && (
               <div className="space-y-3">
@@ -1432,6 +1445,7 @@ usePageTitle(
                   onShowChangesChange={setHumanizerShowChanges}
                   compact
                 />
+                <PolishSummary {...humanizerMeta} />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={acceptHumanized} className="flex-1 btn-glow">
                     <Check className="w-3 h-3 mr-1" /> Accept &amp; Replace
