@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogoMark } from '@/components/Logo';
+import ToolPreview from '@/components/landing/ToolPreview';
 import { CONTACT_EMAIL_URL, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import {
   Bot, Wand2, Target, LayoutTemplate, Save, Lock,
@@ -380,6 +381,16 @@ const LandingPage: React.FC = () => {
               <span className="lp-preview-hint">No account? You'll sign in first — the {preview.label.toLowerCase()} template is one click away.</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* TRY IT — interactive tool previews (sample content, no sign-in) */}
+      <section className="lp-section" id="lp-try">
+        <div className="lp-section-inner">
+          <div className="lp-section-tag">Try It Now</div>
+          <h2 className="lp-section-title">See the Tools<br />Before You Sign Up</h2>
+          <p className="lp-section-sub">Flip a flashcard, run the Writing Coach on sample text, and more. No account needed.</p>
+          <ToolPreview />
         </div>
       </section>
 
