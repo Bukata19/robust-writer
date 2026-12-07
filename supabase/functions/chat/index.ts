@@ -65,9 +65,12 @@ if (userError || !userData?.user) {
     // Enforce per-message size limits to prevent token cost abuse
     const MAX_MESSAGE_CHARS = 4000;
     const sanitizedMessages = messages.slice(-20).map((m: any) => {
-      const content = typeof m?.content === "string" ? m.content : String(m?.content ?? "");
+      const raw = typeof m?.content === "string" ? m.content : String(m?.content ?? "");
+      // Callers can never set the system role; their tool instructions are
+      // forwarded as clearly labelled user content instead.
+      const content = m?.role === "system" ? `Task instructions:\n${raw}` : raw;
       return {
-        role: m?.role === "assistant" || m?.role === "system" ? m.role : "user",
+        role: m?.role === "assistant" ? "assistant" : "user",
         content: content.length > MAX_MESSAGE_CHARS
           ? content.slice(0, MAX_MESSAGE_CHARS) + "\n...[truncated]"
           : content,
