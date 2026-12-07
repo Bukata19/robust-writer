@@ -31,6 +31,8 @@ import {
   Sparkles,
   Megaphone,
   Brain,
+  Mail,
+  MessageCircle,
 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -45,6 +47,7 @@ import {
   WRITING_TONES,
   FIELDS_OF_STUDY,
 } from '@/components/onboarding/OnboardingModal';
+import { CONTACT_EMAIL, CONTACT_EMAIL_URL, CONTACT_WHATSAPP_DISPLAY, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import { CUSTOM_INSTRUCTIONS_MAX } from '@/contexts/AuthContext';
 import { DASHBOARD_TOUR_KEY, EDITOR_TOUR_KEY } from '@/hooks/useIntroTour';
 import { WHATS_NEW, markUpdatesSeen } from '@/data/whatsNew';
@@ -674,6 +677,25 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ open, onOpenChange }) =
             </Button>
             <Button variant="destructive" size="sm" onClick={signOut} className="w-full">
               <LogOut className="mr-2 h-3 w-3" /> Sign Out
+            </Button>
+          </div>
+        ),
+      },
+      {
+        label: 'Help & Support',
+        keywords: 'help support contact whatsapp email feedback bug',
+        render: () => (
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">Questions, bugs or feedback? Reach us directly.</p>
+            <Button asChild variant="outline" size="sm" className="w-full justify-start">
+              <a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="mr-2 h-3.5 w-3.5" /> WhatsApp · {CONTACT_WHATSAPP_DISPLAY}
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="w-full justify-start">
+              <a href={CONTACT_EMAIL_URL}>
+                <Mail className="mr-2 h-3.5 w-3.5" /> <span className="truncate">{CONTACT_EMAIL}</span>
+              </a>
             </Button>
           </div>
         ),

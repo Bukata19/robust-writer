@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { CONTACT_EMAIL_URL, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import {
   Bot, Wand2, Target, LayoutTemplate, Save, Lock,
   PenLine, FlaskConical, BarChart3, File, ChevronDown,
@@ -422,6 +423,10 @@ const LandingPage: React.FC = () => {
           <nav className="lp-footer-legal" aria-label="Legal">
             <Link to="/terms" className="lp-footer-link">Terms</Link>
             <Link to="/privacy" className="lp-footer-link">Privacy</Link>
+          </nav>
+          <nav className="lp-footer-legal" aria-label="Contact">
+            <a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="lp-footer-link">WhatsApp</a>
+            <a href={CONTACT_EMAIL_URL} className="lp-footer-link">Email us</a>
           </nav>
           <a href="https://robobuddy-writer.lovable.app" target="_blank" rel="noopener noreferrer" className="lp-footer-link">
             robobuddy-writer.lovable.app ↗
