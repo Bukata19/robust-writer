@@ -9,11 +9,13 @@ import { Switch } from '@/components/ui/switch';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
-  X, Brain, Activity, BarChart3, Download,
+  X, Brain, Activity, ScanSearch, BarChart3, Download,
   Target, Zap, MessageSquare, Ruler, PenLine,
   type LucideIcon,
 } from 'lucide-react';
 import { useCoach } from '@/contexts/CoachContext';
+import type { Editor } from '@tiptap/react';
+import CoachCheckList from '@/components/CoachCheckList';
 import type { CoachMode } from '@/lib/coachTips';
 import { type PatternCategory, toggleFocusArea } from '@/lib/coachPatterns';
 import { PATTERN_LABELS } from '@/lib/coachReporting';
@@ -40,11 +42,13 @@ const WELCOME_KEY = 'rb_coach_welcome_shown';
 
 interface Props {
   onClose: () => void;
+  /** Live editor, used by the "Check my writing" scan. */
+  editor?: Editor | null;
   /** One-line note when the Assignment Decoder is steering the coach. */
   assignmentSummary?: string | null;
 }
 
-export default function CoachPanel({ onClose, assignmentSummary }: Props) {
+export default function CoachPanel({ onClose, assignmentSummary, editor = null }: Props) {
   const coach = useCoach();
   const s = coach.session;
   const [exportOpen, setExportOpen] = useState(false);
@@ -173,8 +177,11 @@ export default function CoachPanel({ onClose, assignmentSummary }: Props) {
         </div>
       </div>
 
-      <Tabs defaultValue="stats" className="flex flex-col flex-1 overflow-hidden mt-3">
-        <TabsList className="grid grid-cols-2 mx-3 shrink-0">
+      <Tabs defaultValue="check" className="flex flex-col flex-1 overflow-hidden mt-3">
+        <TabsList className="grid grid-cols-3 mx-3 shrink-0">
+          <TabsTrigger value="check" className="text-xs">
+            <ScanSearch className="w-3.5 h-3.5 mr-1" /> Check
+          </TabsTrigger>
           <TabsTrigger value="stats" className="text-xs">
             <Activity className="w-3.5 h-3.5 mr-1" /> Stats
           </TabsTrigger>
@@ -182,6 +189,10 @@ export default function CoachPanel({ onClose, assignmentSummary }: Props) {
             <BarChart3 className="w-3.5 h-3.5 mr-1" /> Patterns
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="check" className="flex-1 overflow-y-auto mt-2 px-3 pb-4 data-[state=inactive]:hidden">
+          <CoachCheckList editor={editor} />
+        </TabsContent>
 
         <TabsContent value="stats" className="flex-1 overflow-y-auto mt-2 px-3 pb-4 data-[state=inactive]:hidden">
           {!s ? (

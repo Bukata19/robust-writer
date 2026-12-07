@@ -631,12 +631,33 @@
   border-bottom: 2px solid hsl(var(--destructive) / 0.55);
   border-radius: 2px;
   transition: background-color 200ms ease;
+  animation: coach-highlight-in 600ms ease-out;
 }
+
+@keyframes coach-highlight-in {
+  0% { background-color: hsl(var(--destructive) / 0.4); }
+  100% { background-color: hsl(var(--destructive) / 0.14); }
+}
+
+@keyframes coach-check-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.coach-check-item { animation: coach-check-in 320ms ease-out both; }
+.coach-check-example {
+  display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0;
+  transition: grid-template-rows 250ms ease, opacity 250ms ease, margin-top 250ms ease;
+}
+.coach-check-example > span { overflow: hidden; }
+.coach-check-example.is-open { grid-template-rows: 1fr; opacity: 1; margin-top: 0.4rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .ProseMirror .coach-highlight {
     transition: none;
+    animation: none;
   }
+  .coach-check-item { animation: none; }
+  .coach-check-example { transition: none; }
 }
 
 @layer components {

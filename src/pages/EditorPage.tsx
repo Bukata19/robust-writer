@@ -1465,6 +1465,7 @@ usePageTitle(
         <CoachPanel
           onClose={() => setShowCoach(false)}
           assignmentSummary={assignmentCtx.summary}
+          editor={editor}
         />
       )}
 
