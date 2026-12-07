@@ -589,6 +589,28 @@
   }
 }
 
+/* ── Cyber-Pen mark: 3D tilt, energy pulse, tip spark ── */
+.cyberpen { perspective: 220px; --rx: 0deg; --ry: 0deg; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cyberpen-svg { transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d; transition: transform 0.25s ease-out, filter 0.3s ease-out; filter: drop-shadow(0 4px 10px hsl(var(--primary) / 0.35)); }
+.cyberpen:hover .cyberpen-svg { filter: drop-shadow(0 6px 16px hsl(var(--primary) / 0.6)); }
+.cyberpen-node { animation: cyberpen-breathe 3.2s ease-in-out infinite; transform-origin: 32px 30px; }
+.cyberpen-spark, .cyberpen-rays { opacity: 0; transform-origin: 32px 57px; }
+.cyberpen-pulse { opacity: 0; }
+.cyberpen.is-firing .cyberpen-pulse { animation: cyberpen-pulse 0.6s ease-in forwards; }
+.cyberpen.is-firing .cyberpen-spark { animation: cyberpen-spark 0.55s 0.45s ease-out; }
+.cyberpen.is-firing .cyberpen-rays { animation: cyberpen-spark 0.5s 0.5s ease-out; }
+.cyberpen.is-firing .cyberpen-sweep { animation: cyberpen-sweep 0.8s ease-out; }
+@keyframes cyberpen-breathe { 0%,100% { opacity: 0.75; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes cyberpen-pulse { 0% { opacity: 1; stroke-dashoffset: 14; } 100% { opacity: 1; stroke-dashoffset: -100; } }
+@keyframes cyberpen-spark { 0% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes cyberpen-sweep { from { transform: translateX(0) skewX(-20deg); } to { transform: translateX(110px) skewX(-20deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .cyberpen-svg { transform: none !important; transition: none !important; }
+  .cyberpen-node, .cyberpen-pulse, .cyberpen-spark, .cyberpen-rays, .cyberpen-sweep { animation: none !important; }
+}
+.reduce-motion .cyberpen-svg { transform: none !important; }
+.reduce-motion .cyberpen-node, .reduce-motion .cyberpen-pulse, .reduce-motion .cyberpen-spark, .reduce-motion .cyberpen-rays, .reduce-motion .cyberpen-sweep { animation: none !important; }
+
 /* Honor the OS-level reduced-motion preference: render final state instantly.
    (The app's .reduce-motion class already covers the in-app toggle.) */
 @media (prefers-reduced-motion: reduce) {

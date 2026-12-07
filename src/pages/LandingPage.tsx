@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { LogoMark } from '@/components/Logo';
 import { CONTACT_EMAIL_URL, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import {
   Bot, Wand2, Target, LayoutTemplate, Save, Lock,
@@ -225,7 +226,7 @@ const LandingPage: React.FC = () => {
       <nav className="lp-nav">
         <div className="lp-nav-inner">
           <button type="button" className="lp-nav-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <span className="lp-nav-logo-icon">RA</span>
+            <LogoMark size={34} />
             <span className="lp-nav-logo-text">RobAssister</span>
           </button>
 
@@ -418,7 +419,7 @@ const LandingPage: React.FC = () => {
       {/* FOOTER */}
       <footer className="lp-footer">
         <div className="lp-footer-inner">
-          <span className="lp-footer-logo">ROBASSISTER</span>
+          <span className="lp-footer-logo inline-flex items-center gap-2"><LogoMark size={26} />ROBASSISTER</span>
           <span className="lp-footer-note">Built for students. Powered by AI.</span>
           <nav className="lp-footer-legal" aria-label="Legal">
             <Link to="/terms" className="lp-footer-link">Terms</Link>

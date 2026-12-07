@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Logo } from '@/components/Logo';
 import { ArrowLeft } from 'lucide-react';
 
 export interface LegalSection {
@@ -32,6 +33,7 @@ const LegalLayout: React.FC<LegalLayoutProps> = ({ title, intro, updated, sectio
       </Link>
 
       <header className="mt-8 mb-10 animate-legal-rise" style={{ animationDelay: '80ms' }}>
+        <Logo size="sm" className="mb-5" />
         <p className="text-xs font-mono tracking-widest text-primary uppercase">// Legal</p>
         <h1 className="mt-2 text-3xl sm:text-4xl font-bold font-display">{title}</h1>
         <p className="mt-3 text-muted-foreground leading-relaxed">{intro}</p>
