@@ -5,3 +5,6 @@
 - Public legal pages (/terms, /privacy) share src/components/legal/LegalLayout.tsx. Why: one animated shell keeps both pages consistent.
 - Humanizer uses 2 styles (normal / structured) with a single plain-text output, few-shot Clever AI example pairs, and [[E#]] entity locking for citations/numbers/quotes; no random synonym swapping. Why: the 3-variation JSON and word swaps produced detectable, broken output.
 - Humanizer few-shot examples are skipped per request when the input overlaps their "before" text (trigram overlap). Why: the model otherwise pasted the stored "after" verbatim.
+
+- Dashboard flashcard browse and quiz views share StudyFlipCard with content-sized faces; hidden faces are excluded from accessibility. Why: generated answers can be longer than preview samples.
+- Summarizer formats and list normalisation live in summaryFormats; result labels track the generated format, not the pending selection. Why: preserve consistent copy/editor content without extra AI calls on tab changes.

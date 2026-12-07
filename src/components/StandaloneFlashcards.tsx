@@ -7,6 +7,7 @@ import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import { callDecoderChat } from '@/lib/decoderChat';
 import { downloadFlashcards } from '@/lib/studyExport';
 import OpenInEditorModal from '@/components/OpenInEditorModal';
+import StudyFlipCard from '@/components/StudyFlipCard';
 
 // Matches the chat Edge Function's per-message cap (same limit as the other tools).
 const MAX_CHARS = 4000;
@@ -52,7 +53,7 @@ function parseCards(raw: string): Card[] {
 }
 
 
-type ViewMode = 'list' | 'quiz';
+type ViewMode = 'cards' | 'list' | 'quiz';
 type Mark = 'correct' | 'incorrect' | undefined;
 
 /**
@@ -73,7 +74,7 @@ const StandaloneFlashcards: React.FC = () => {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   // ── Quiz Mode state ──────────────────────────────────────────────────────
-  const [view, setView] = useState<ViewMode>('list');
+  const [view, setView] = useState<ViewMode>('cards');
   const [quizIndex, setQuizIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [marks, setMarks] = useState<Mark[]>([]);
@@ -116,7 +117,9 @@ const StandaloneFlashcards: React.FC = () => {
 
     setLoading(true);
     setResult(null);
-    setView('list');
+    setView('cards');
+    setQuizIndex(0);
+    setRevealed(false);
     try {
       const reply = await callDecoderChat([
         { role: 'system', content: SYSTEM_PROMPT },
@@ -265,6 +268,14 @@ const StandaloneFlashcards: React.FC = () => {
                 <div className="flex items-center rounded-md border border-border p-0.5 mr-1">
                   <button
                     type="button"
+                    onClick={() => { setView('cards'); setRevealed(false); }}
+                    aria-pressed={view === 'cards'}
+                    className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${view === 'cards' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <Layers className="w-3 h-3" /> Cards
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setView('list')}
                     aria-pressed={view === 'list'}
                     className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
@@ -292,12 +303,12 @@ const StandaloneFlashcards: React.FC = () => {
                 </div>
               )}
 
-              {view === 'list' && cards.length > 0 && (
+              {view !== 'quiz' && cards.length > 0 && (
                 <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => downloadFlashcards(cards)}>
                   Export CSV (Anki/Quizlet)
                 </Button>
               )}
-              {view === 'list' && (
+              {view !== 'quiz' && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -331,6 +342,23 @@ const StandaloneFlashcards: React.FC = () => {
           >
             {loading ? (
               <span className="text-muted-foreground text-xs">Reading your notes…</span>
+            ) : cards.length && view === 'cards' ? (
+              <div className="flex flex-col gap-4 py-2 animate-fade-in motion-reduce:animate-none">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>Card {quizIndex + 1} of {cards.length}</span>
+                  <span>Tap card to reveal</span>
+                </div>
+                <StudyFlipCard key={quizIndex} question={cards[quizIndex].q} answer={cards[quizIndex].a} flipped={revealed} onFlip={() => setRevealed(value => !value)} />
+                <div className="flex items-center justify-between gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={quizIndex === 0} onClick={() => goToCard(quizIndex - 1)}>
+                    <ChevronLeft className="mr-1 h-3.5 w-3.5" /> Prev
+                  </Button>
+                  <span className="text-xs tabular-nums text-muted-foreground">{quizIndex + 1} / {cards.length}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={quizIndex === cards.length - 1} onClick={() => goToCard(quizIndex + 1)}>
+                    Next <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
             ) : cards.length && view === 'list' ? (
               <ul className="space-y-3">
                 {cards.map((card, i) => (
@@ -399,75 +427,13 @@ const StandaloneFlashcards: React.FC = () => {
                     <span>{answered} answered</span>
                   </div>
 
-                  <div className="quiz-flip-outer flex-1" style={{ perspective: '1200px' }}>
-                    <div
-                      className={`quiz-flip-inner relative h-full w-full transition-transform duration-500 motion-reduce:transition-none ${
-                        revealed ? 'quiz-flipped' : ''
-                      } ${
-                        marks[quizIndex] === 'correct'
-                          ? 'quiz-flash-correct'
-                          : marks[quizIndex] === 'incorrect'
-                          ? 'quiz-flash-incorrect'
-                          : ''
-                      }`}
-                      style={{
-                        transformStyle: 'preserve-3d',
-                        transform: revealed ? 'rotateY(180deg)' : 'rotateY(0deg)',
-                      }}
-                    >
-                      {/* Front — question */}
-                      <div
-                        className="quiz-face absolute inset-0 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-4 text-center"
-                        style={{ backfaceVisibility: 'hidden' }}
-                      >
-                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-primary">
-                          Question
-                        </p>
-                        {renderAiMarkdown(cards[quizIndex].q)}
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="mt-4 btn-glow"
-                          onClick={() => setRevealed(true)}
-                        >
-                          Reveal Answer
-                        </Button>
-                      </div>
-
-                      {/* Back — answer */}
-                      <div
-                        className="quiz-face absolute inset-0 flex flex-col items-center justify-center rounded-lg border border-border bg-card p-4 text-center"
-                        style={{
-                          backfaceVisibility: 'hidden',
-                          transform: 'rotateY(180deg)',
-                        }}
-                      >
-                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                          Answer
-                        </p>
-                        {renderAiMarkdown(cards[quizIndex].a)}
-                        <div className="mt-4 flex gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="border-destructive/40 text-destructive hover:bg-destructive/10"
-                            onClick={() => handleMark('incorrect')}
-                          >
-                            Got it wrong
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="bg-emerald-600 text-white hover:bg-emerald-600/90"
-                            onClick={() => handleMark('correct')}
-                          >
-                            Got it right
-                          </Button>
-                        </div>
-                      </div>
+                  <StudyFlipCard key={quizIndex} question={cards[quizIndex].q} answer={cards[quizIndex].a} flipped={revealed} onFlip={() => setRevealed(value => !value)} />
+                  {revealed && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2 animate-fade-in motion-reduce:animate-none">
+                      <Button type="button" size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => handleMark('incorrect')}>Got it wrong</Button>
+                      <Button type="button" size="sm" onClick={() => handleMark('correct')}>Got it right</Button>
                     </div>
-                  </div>
+                  )}
 
                   <div className="mt-3 flex items-center justify-between">
                     <Button

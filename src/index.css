@@ -638,3 +638,70 @@
     transition: none;
   }
 }
+
+@layer components {
+  .study-flip-card {
+    width: 100%;
+    max-width: 440px;
+    display: block;
+    margin-inline: auto;
+    perspective: 1200px;
+    background: transparent;
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    text-align: center;
+    color: hsl(var(--foreground));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .study-flip-card:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 5px;
+  }
+  .study-flip-inner {
+    display: grid;
+    transform-style: preserve-3d;
+    transition: transform .6s cubic-bezier(.2,.8,.2,1);
+  }
+  .study-flip-card.is-flipped .study-flip-inner { transform: rotateY(180deg); }
+  .study-flip-face {
+    grid-area: 1 / 1;
+    min-height: 230px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 16px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: linear-gradient(145deg, hsl(var(--secondary)), hsl(var(--background)));
+    box-shadow: 0 16px 40px -24px hsl(var(--primary) / .35);
+  }
+  .study-flip-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, hsl(var(--primary) / .16), hsl(var(--card)));
+    border-color: hsl(var(--primary) / .45);
+  }
+  .study-flip-label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: hsl(var(--primary));
+    font-size: .65rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .study-flip-text { width: 100%; overflow-wrap: anywhere; }
+  .study-flip-text .prose { color: inherit; font-size: 1rem; line-height: 1.65; }
+  .study-flip-text .prose > :first-child { margin-top: 0; }
+  .study-flip-text .prose > :last-child { margin-bottom: 0; }
+  .study-flip-hint { display: flex; align-items: center; gap: .4rem; font-size: .72rem; color: hsl(var(--muted-foreground)); }
+  @media (prefers-reduced-motion: reduce) {
+    .study-flip-inner { transition: none; }
+  }
+  .reduce-motion .study-flip-inner { transition: none; }
+}

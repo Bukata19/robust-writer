@@ -6,29 +6,11 @@ import { AlignLeft, Copy, Check, Loader2 } from 'lucide-react';
 import { renderAiMarkdown } from '@/lib/renderAiMarkdown';
 import { callDecoderChat } from '@/lib/decoderChat';
 import OpenInEditorModal from '@/components/OpenInEditorModal';
+import { buildSummaryPrompt, normaliseSummary, SUMMARY_MODES, type SummaryMode } from '@/lib/summaryFormats';
 
 // Matches the chat Edge Function's per-message cap (same limit as the other tools).
 const MAX_CHARS = 4000;
 const WARN_AT = 3200;
-
-const SYSTEM_PROMPT = `You summarise a reading for a student who wants to revise quickly.
-
-RULES:
-- Output a concise plain-language summary: a few sentences up to one short paragraph. Never a full rewrite.
-- Keep only the main claims, findings, and terms that matter for studying.
-- Plain language, no jargon unless the original term is essential.
-- NEVER use LaTeX notation. Write formulas in plain readable text (x^2, sqrt(2), H2SO4, a/b).
-- No preamble ("Here is a summary"), no headings, no bullet padding, no motivational filler.`;
-
-const TAKEAWAYS_PROMPT = `You extract the key takeaways from a reading for a student who wants to revise quickly.
-
-RULES:
-- Output ONLY a bulleted list of 5-8 core concepts, one per line, each starting with "- ". Never prose paragraphs.
-- Each bullet is one short, plain-language sentence covering a main claim, finding, or term from the text.
-- NEVER use LaTeX notation. Write formulas in plain readable text (x^2, sqrt(2), H2SO4, a/b).
-- No preamble, no headings, no motivational filler.`;
-
-type SummaryMode = 'quick' | 'takeaways';
 
 /**
  * Quick Summarizer — standalone, document-free, same shape as
@@ -38,10 +20,11 @@ type SummaryMode = 'quick' | 'takeaways';
 const StandaloneSummarizer: React.FC = () => {
   const [input, setInput] = useState('');
   const [editorModalOpen, setEditorModalOpen] = useState(false);
-  const [mode, setMode] = useState<SummaryMode>('quick');
+  const [mode, setMode] = useState<SummaryMode>('short');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [resultMode, setResultMode] = useState<SummaryMode>('short');
 
   const charCount = input.length;
   const overLimit = charCount > MAX_CHARS;
@@ -68,11 +51,12 @@ const StandaloneSummarizer: React.FC = () => {
     setResult(null);
     try {
       const reply = await callDecoderChat([
-        { role: 'system', content: mode === 'takeaways' ? TAKEAWAYS_PROMPT : SYSTEM_PROMPT },
+        { role: 'system', content: buildSummaryPrompt(mode) },
         { role: 'user', content: text },
       ]);
       if (!reply.trim()) throw new Error('Empty response');
-      setResult(reply.trim());
+      setResult(normaliseSummary(reply, mode));
+      setResultMode(mode);
     } catch (err: any) {
       await logAiFailure('summarizer:tools', err);
       const msg = err?.message || 'Could not summarise';
@@ -105,10 +89,10 @@ const StandaloneSummarizer: React.FC = () => {
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1.5">
           <AlignLeft className="w-4 h-4 text-primary" />
-          <h2 className="t-section">Quick Summary</h2>
+          <h2 className="t-section">Summarizer</h2>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Paste a long reading or set of notes and get a short, plain-language summary.
+          Turn your reading into a short summary, bullet points or focused study notes.
         </p>
       </div>
 
@@ -147,12 +131,13 @@ const StandaloneSummarizer: React.FC = () => {
             </p>
           )}
 
-          <div className="mt-4 flex items-center rounded-md border border-border p-0.5 self-start" role="group" aria-label="Summary mode">
-            {([['quick','Quick Summary'],['takeaways','Key Takeaways']] as const).map(([k,l]) => (
-              <button key={k} type="button" onClick={() => setMode(k)} aria-pressed={mode === k}
-                className={`rounded px-2 py-1 text-[11px] font-medium transition-colors motion-reduce:transition-none ${mode === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{l}</button>
+          <div className="mt-4 flex flex-wrap gap-1 rounded-xl border border-border bg-background/50 p-1" role="group" aria-label="Summary mode">
+            {SUMMARY_MODES.map(({ id, label }) => (
+              <button key={id} type="button" onClick={() => setMode(id)} disabled={loading} aria-pressed={mode === id}
+                className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 motion-reduce:transition-none disabled:opacity-60 ${mode === id ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`}>{label}</button>
             ))}
           </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">{SUMMARY_MODES.find(item => item.id === mode)?.description} Choose format, then Summarise.</p>
 
           <Button
             onClick={submit}
@@ -177,7 +162,7 @@ const StandaloneSummarizer: React.FC = () => {
         {/* ── RESULT ── */}
         <div className="surface-card p-4 flex flex-col">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-foreground">Summary</span>
+            <span className="text-xs font-medium text-foreground">{result ? SUMMARY_MODES.find(item => item.id === resultMode)?.label : 'Summary'}</span>
             <Button
               type="button"
               variant="ghost"
@@ -202,14 +187,16 @@ const StandaloneSummarizer: React.FC = () => {
           </div>
           {result && <Button variant="outline" size="sm" className="mb-3 self-start" onClick={() => setEditorModalOpen(true)}>Open in Editor</Button>}
           <div
-            className="min-h-[260px] flex-1 rounded-lg border border-border bg-background p-3 text-sm text-foreground overflow-y-auto"
+            className="min-h-[260px] flex-1 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-background p-4 text-sm text-foreground overflow-y-auto"
             aria-live="polite"
             aria-busy={loading}
           >
             {loading ? (
               <span className="text-muted-foreground text-xs">Reading it through…</span>
             ) : result ? (
-              renderAiMarkdown(result)
+              <div key={result} className="animate-fade-in motion-reduce:animate-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-2 [&_li::marker]:text-primary [&_h3]:text-foreground [&_h3]:font-semibold [&_.prose]:text-foreground">
+                {renderAiMarkdown(result)}
+              </div>
             ) : (
               <span className="text-muted-foreground text-xs">
                 Your summary will appear here.
