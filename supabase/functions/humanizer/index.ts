@@ -480,6 +480,8 @@ serve(async (req) => {
     const dt = docType && personaMap[docType] ? docType : "general";
     const st = style && STYLES[style] ? style : "normal";
 
+    // GAP 24 FIX: bound caller-selected lengths and keep them in user content,
+    // never in the server-owned instructions.
     let wordCountInstruction = "";
     if (targetWordCount !== undefined && targetWordCount !== null) {
       if (
@@ -501,7 +503,6 @@ ${docTypeVocabulary[dt]}
 
 ${STYLES[st].rules}
 ${intensityCores[level]}
-${wordCountInstruction}
 
 ${POLISH_RULES}
 
@@ -527,7 +528,7 @@ The example rewrites you are shown are the quality and cadence target. Match the
       const r = await callWithFallback(LOVABLE_API_KEY, [
         { role: "system", content: systemPrompt },
         ...fewShot,
-        { role: "user", content: chunk },
+        { role: "user", content: wordCountInstruction ? `${wordCountInstruction}\n\nDraft to revise:\n${chunk}` : chunk },
       ]);
       if (r) modelsUsed.add(r.model);
       outputs.push(r ? r.text : chunk);
