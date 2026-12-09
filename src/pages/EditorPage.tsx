@@ -2011,8 +2011,8 @@ const formatButtons = editor ? (
 
       {/* Mobile: Sheet overlay for AI sidebar */}
       {isMobile && (
-        <Drawer open={!!activeSidebar} onOpenChange={(open) => { if (!open) closeSidebar(); }}>
-          <DrawerContent className="h-[75vh] max-h-[75vh] p-0 flex flex-col">
+        <Drawer repositionInputs={false} open={!!activeSidebar} onOpenChange={(open) => { if (!open) closeSidebar(); }}>
+          <DrawerContent className="h-[75dvh] max-h-[75dvh] p-0 flex flex-col">
             <VisuallyHidden>
               <DrawerTitle>AI Tools</DrawerTitle>
               <DrawerDescription>AI-powered writing assistance panel</DrawerDescription>
