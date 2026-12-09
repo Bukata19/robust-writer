@@ -4,3 +4,6 @@
 - [x] Add Short, Bullet points and Study notes to real Summarizer; ensure visible list markers.
 - [x] Verify mobile/desktop interactions, formatting tests, build and code review.
 - [x] Writing Coach "Check my writing": highlight problem spots, plain-English fixes, polished animations.
+- [x] Measure real-visitor CLS and reproduce layout shifts on Landing and Dashboard.
+- [x] Stabilize initial rendering, fonts and scrollbar space without changing visual direction.
+- [x] Verify desktop/mobile layout stability, tests, build and code review.

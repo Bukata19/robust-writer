@@ -2,8 +2,8 @@
    .lp-root so nothing leaks into (or is overridden by) the app's global
    element styles (h1/h2/nav/section). Palette is a fixed dark brand set
    matching the app's teal accent (#00d4b8 = the manifest/theme-color).
-   Syne is imported here (Orbitron + JetBrains Mono are already app-loaded). */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&display=swap');
+   Syne is loaded with the other app fonts in index.html, avoiding a delayed
+   CSS @import chain and the layout movement it can cause. */
 
 .lp-root {
   --lp-black: #080a0c;
@@ -131,7 +131,8 @@
 .lp-root .lp-nav-panel-desc { font-size: 0.76rem; color: var(--lp-fg-dim); }
 
 .lp-root .lp-nav-cta {
-  display: inline-flex; align-items: center; gap: 0.5rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  width: 10.5rem; white-space: nowrap;
   padding: 0.55rem 1.4rem;
   background: var(--lp-teal); color: #080a0c;
   font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
@@ -248,7 +249,7 @@
 .lp-root .lp-stat-item { padding: 2rem 1.5rem; text-align: center; border-right: 1px solid var(--lp-border); opacity: 0; transform: translateY(20px); transition: opacity 0.35s, transform 0.35s; }
 .lp-root .lp-stat-item:last-child { border-right: none; }
 .lp-root .lp-stat-item.lp-visible { opacity: 1; transform: translateY(0); }
-.lp-root .lp-stat-num { font-family: 'Orbitron', monospace; font-weight: 900; font-size: 2.2rem; color: var(--lp-teal); line-height: 1; margin-bottom: 0.4rem; }
+.lp-root .lp-stat-num { min-width: 3ch; min-height: 1em; margin: 0 auto 0.4rem; font-family: 'Orbitron', monospace; font-weight: 900; font-size: 2.2rem; color: var(--lp-teal); line-height: 1; }
 .lp-root .lp-stat-label { font-size: 0.82rem; color: var(--lp-fg-dim); }
 
 /* ── SECTION SHARED ── */

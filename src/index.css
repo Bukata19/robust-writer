@@ -88,6 +88,14 @@
     @apply border-border;
   }
 
+  html {
+    /* Reserve the scrollbar before React's first screen becomes a long page.
+       Without this, classic desktop scrollbars narrow the viewport after the
+       first paint and shift the entire interface sideways. */
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);

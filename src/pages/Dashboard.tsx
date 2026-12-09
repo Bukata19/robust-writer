@@ -64,6 +64,27 @@ interface Document {
   updated_at: string;
 }
 
+// Keep async profile/document content out of the first painted layout. Mounting
+// the banner or Continue Writing card later pushes every document card down and
+// is especially noticeable when a signed-in visitor arrives via the Landing page.
+const DashboardContentSkeleton: React.FC = () => (
+  <div className="space-y-7" aria-busy="true" aria-label="Loading your dashboard">
+    <div className="space-y-2">
+      <div className="h-3 w-32 rounded skeleton-shimmer" />
+      <div className="h-8 w-56 max-w-full rounded skeleton-shimmer" />
+    </div>
+    <div className="h-24 rounded-xl skeleton-shimmer" />
+    <div>
+      <div className="h-5 w-40 rounded skeleton-shimmer mb-3" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-[120px] rounded-xl skeleton-shimmer" />
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 // ── HELPERS ────────────────────────────────────────────────────────────────
 
 // Word count stored in localStorage by saveDocument in EditorPage
@@ -144,7 +165,7 @@ const Dashboard: React.FC = () => {
   };
 
   const showOnboardingBanner =
-    !!profile && !profile.onboarding_completed && !onboardingOpen && !bannerDismissed;
+    !!profile && !profile.onboarding_completed && !bannerDismissed;
 
   // Tab state lives in the URL (?tab=home|library|tools) so it survives
   // reload and the browser back button, and so the Editor can hand back
@@ -217,6 +238,7 @@ const Dashboard: React.FC = () => {
     // re-offers when the user returns to Home.
     enabled:
       profileResolved &&
+      !loading &&
       !onboardingOpen &&
       activeTab === 'home' &&
       (profile ? !!profile.onboarding_completed : true),
@@ -455,7 +477,10 @@ const Dashboard: React.FC = () => {
       </nav>
 
       <main className="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 pb-24 sm:pb-8">
-
+        {!profileResolved ? (
+          <DashboardContentSkeleton />
+        ) : (
+          <>
         {/* ── ONBOARDING RETRIGGER BANNER ── */}
         {showOnboardingBanner && (
           <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2">
@@ -486,6 +511,7 @@ const Dashboard: React.FC = () => {
 
         {/* ══ HOME TAB — create & continue ══ */}
         {activeTab === 'home' && (
+          loading ? <DashboardContentSkeleton /> : (
         <div className="animate-fade-in">
 
         {/* ── GREETING ── */}
@@ -585,6 +611,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         </div>
+          )
         )}
 
         {/* ══ LIBRARY TAB — browse & manage ══ */}
@@ -871,6 +898,8 @@ const Dashboard: React.FC = () => {
             {activeTool === 'flashcards' && <StandaloneFlashcards />}
             {activeTool === 'summarizer' && <StandaloneSummarizer />}
           </div>
+        )}
+          </>
         )}
 
       </main>
