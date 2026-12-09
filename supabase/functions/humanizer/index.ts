@@ -481,7 +481,15 @@ serve(async (req) => {
     const st = style && STYLES[style] ? style : "normal";
 
     let wordCountInstruction = "";
-    if (typeof targetWordCount === "number" && targetWordCount > 0) {
+    if (targetWordCount !== undefined && targetWordCount !== null) {
+      if (
+        typeof targetWordCount !== "number" ||
+        !Number.isSafeInteger(targetWordCount) ||
+        targetWordCount < 50 ||
+        targetWordCount > 10000
+      ) {
+        return json({ error: "Target word count must be a whole number between 50 and 10,000." }, 400);
+      }
       wordCountInstruction = `\nTARGET LENGTH: Approximately ${targetWordCount} words. Expand or compress naturally without padding or cutting key points.`;
     }
 
