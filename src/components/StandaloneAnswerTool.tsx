@@ -1,3 +1,4 @@
+import AiProgress from '@/components/AiProgress';
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -213,7 +214,7 @@ const StandaloneAnswerTool: React.FC = () => {
             aria-busy={loading}
           >
             {loading ? (
-              <span className="text-muted-foreground text-xs">Working through it…</span>
+              <AiProgress task="answer" inputChars={input.trim().length} />
             ) : result ? (
               <AnswerSolution key={result} text={result} />
             ) : (

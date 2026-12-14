@@ -8,3 +8,5 @@
 - [x] Stabilize initial rendering, fonts and scrollbar space without changing visual direction.
 - [x] Verify desktop/mobile layout stability, tests, build and code review.
 - [x] Fix only the three selected AI security findings; verify role isolation, bounded length targets, deployed requests and independent review.
+- [x] Add shared estimated AI progress to waiting screens without dedicated progress bars; preserve Humanizer.
+- [x] Verify timing, success/error cleanup, phone/desktop appearance and reduced motion.

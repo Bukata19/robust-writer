@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BookOpenCheck, ChevronDown, ChevronRight, Loader2, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import AiProgress from '@/components/AiProgress';
 import type { useAssignmentDecoder, DecoderDocType, AcademicLevel } from '@/hooks/useAssignmentDecoder';
 import AnswerSolution, { fullSolutionText } from '@/components/AnswerSolution';
 
@@ -41,6 +41,7 @@ const AssignmentDecoderPanel: React.FC<Props> = ({ decoder, onClose }) => {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-dark">
+        {decoder.analysing && <AiProgress task={decoder.step === 'input' ? 'decoder' : 'outline'} request={decoder.analysisProgress} />}
         {decoder.step === 'input' && (
           <>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -95,14 +96,6 @@ const AssignmentDecoderPanel: React.FC<Props> = ({ decoder, onClose }) => {
               {decoder.analysing ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
               Analyse Question →
             </Button>
-
-            {decoder.analysing && (
-              <div className="space-y-2 pt-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            )}
           </>
         )}
 
@@ -220,9 +213,7 @@ const AssignmentDecoderPanel: React.FC<Props> = ({ decoder, onClose }) => {
                     <p className="text-xs italic text-muted-foreground">{sec.guidanceTip}</p>
                   )}
                   {decoder.generatingSection === sec.heading ? (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Writing…
-                    </div>
+                    <AiProgress task="section" request={decoder.sectionProgress} />
                   ) : (
                     <Button
                       size="sm"
@@ -329,9 +320,7 @@ const AnswerModeView: React.FC<{ decoder: DecoderApi }> = ({ decoder }) => {
           </div>
         ))}
         {decoder.answerSending && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="w-3 h-3 animate-spin" /> Working through it…
-          </div>
+          <AiProgress task="answer" request={decoder.answerProgress} />
         )}
       </div>
 

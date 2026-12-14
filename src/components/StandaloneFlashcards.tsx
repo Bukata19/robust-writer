@@ -1,3 +1,4 @@
+import AiProgress from '@/components/AiProgress';
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -341,7 +342,7 @@ const StandaloneFlashcards: React.FC = () => {
             aria-busy={loading}
           >
             {loading ? (
-              <span className="text-muted-foreground text-xs">Reading your notes…</span>
+              <AiProgress task="flashcards" inputChars={input.trim().length} />
             ) : cards.length && view === 'cards' ? (
               <div className="flex flex-col gap-4 py-2 animate-fade-in motion-reduce:animate-none">
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">

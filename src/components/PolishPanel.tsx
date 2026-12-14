@@ -1,7 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import AiProgress from '@/components/AiProgress';
+import { startAiProgress, type AiProgressRequest } from '@/lib/aiProgress';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -131,6 +132,8 @@ const IssueCard: React.FC<{
 const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
   // Clarity state
   const [analysing, setAnalysing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState<AiProgressRequest>();
+  const [rewriteProgress, setRewriteProgress] = useState<AiProgressRequest>();
   const [clarityResult, setClarityResult] = useState<ClarityResult | null>(null);
 
   // Rewrite state
@@ -154,6 +157,7 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
       toast.error('Document is empty');
       return;
     }
+    setAnalysisProgress(startAiProgress(Math.min(text.length, POLISH_MAX_CHARS)));
     setAnalysing(true);
     setClarityResult(null);
     try {
@@ -230,6 +234,7 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
       return;
     }
     setSelectionInfo(sel);
+    setRewriteProgress(startAiProgress(sel.text.length));
     setGenerating(true);
     setAlternatives(null);
     try {
@@ -313,13 +318,7 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
 
 
               {analysing && (
-                <div className="space-y-2 pt-2">
-                  <p className="text-xs text-muted-foreground text-center">Scanning your writing…</p>
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-20 w-full" />
-                  <Skeleton className="h-20 w-full" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
+                <AiProgress task="clarity" request={analysisProgress} />
               )}
 
               {clarityResult && !analysing && (
@@ -384,12 +383,7 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
               )}
 
               {generating && (
-                <div className="space-y-2 pt-2">
-                  <p className="text-xs text-muted-foreground text-center">Generating alternatives…</p>
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                </div>
+                <AiProgress task="rewrite" request={rewriteProgress} />
               )}
 
               {alternatives && !generating && (

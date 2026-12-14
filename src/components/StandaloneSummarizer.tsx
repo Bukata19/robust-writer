@@ -1,3 +1,4 @@
+import AiProgress from '@/components/AiProgress';
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -192,7 +193,7 @@ const StandaloneSummarizer: React.FC = () => {
             aria-busy={loading}
           >
             {loading ? (
-              <span className="text-muted-foreground text-xs">Reading it through…</span>
+              <AiProgress task="summary" inputChars={input.trim().length} />
             ) : result ? (
               <div key={result} className="animate-fade-in motion-reduce:animate-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-2 [&_li::marker]:text-primary [&_h3]:text-foreground [&_h3]:font-semibold [&_.prose]:text-foreground">
                 {renderAiMarkdown(result)}

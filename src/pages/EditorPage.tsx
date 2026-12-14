@@ -27,6 +27,8 @@ import { cacheDocument, getCachedDocument, getLastCachedDocument, type CachedDoc
 import { saveLocalDraft, getLocalDraft, clearLocalDraft, hasNewerDraft } from '@/lib/localDraft';
 import VersionHistoryPanel from '@/components/VersionHistoryPanel';
 import PolishPanel from '@/components/PolishPanel';
+import AiProgress from '@/components/AiProgress';
+import { startAiProgress, type AiProgressRequest } from '@/lib/aiProgress';
 import SourceVaultPanel from '@/components/SourceVaultPanel';
 import {
   Drawer,
@@ -407,6 +409,7 @@ const EditorPage: React.FC = () => {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatProgress, setChatProgress] = useState<AiProgressRequest>();
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const [chipsDismissed, setChipsDismissed] = useState(false);
@@ -1053,6 +1056,7 @@ usePageTitle(
     const newMessages = [...chatMessages, userMsg];
     setChatMessages(newMessages);
     setChatInput('');
+    setChatProgress(startAiProgress(msg.length));
     setChatLoading(true);
 
     let assistantSoFar = '';
@@ -1307,9 +1311,7 @@ usePageTitle(
               </div>
             ))}
             {chatLoading && (
-              <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                <Loader2 className="w-3 h-3 animate-spin" /> Thinking…
-              </div>
+              <AiProgress task="chat" request={chatProgress} />
             )}
           </div>
           {!chipsDismissed && !chatInput && (

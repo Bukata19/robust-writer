@@ -1,3 +1,4 @@
+import { startAiProgress, type AiProgressRequest } from '@/lib/aiProgress';
 import { useCallback, useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { supabase } from '@/integrations/supabase/client';
@@ -135,6 +136,9 @@ export function useAssignmentDecoder({ editor, documentId, onConfirmReplace }: U
   const [sectionDraft, setSectionDraft] = useState<{ heading: string; content: string } | null>(null);
   const [step, setStep] = useState<DecoderStep>(persisted.step ?? 'input');
   const [analysing, setAnalysing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState<AiProgressRequest>();
+  const [sectionProgress, setSectionProgress] = useState<AiProgressRequest>();
+  const [answerProgress, setAnswerProgress] = useState<AiProgressRequest>();
 
   // ── FIELD OF STUDY ────────────────────────────────────────────────────────
   // Fetched once from the authenticated user's profile row (RLS-scoped, so
@@ -213,6 +217,7 @@ export function useAssignmentDecoder({ editor, documentId, onConfirmReplace }: U
   // ── ANALYSE QUESTION (now with ENHANCEMENT 1 + 6 baked in) ───────────────
   const analyseQuestion = useCallback(async () => {
     if (!question.trim()) return;
+    setAnalysisProgress(startAiProgress(question.length));
     setAnalysing(true);
     try {
       // Only ask the model to infer a field when the profile doesn't have a
@@ -305,6 +310,7 @@ Respond with ONLY a JSON object (no prose, no markdown fences) of this exact sha
       setStep('confirm_type');
       return;
     }
+    setAnalysisProgress(startAiProgress(question.length));
     setAnalysing(true);
     try {
       const verbBlock = questionAnalysis && questionAnalysis.instructionVerbs.length > 0
@@ -438,6 +444,7 @@ Respond with ONLY a JSON object (no prose, no markdown fences) of this exact sha
     async (heading: string) => {
       const section = outline.find((s) => s.heading === heading);
       if (!section) return;
+      setSectionProgress(startAiProgress(question.length + section.wordCountSuggestion * 6));
       setGeneratingSection(heading);
       try {
         const persona = personaByLevel[academicLevel ?? 'university'] ?? personaByLevel.university;
@@ -597,6 +604,7 @@ OUTPUT RULES:
     };
     const nextHistory = [...answerMessages, userMsg];
     setAnswerMessages(nextHistory);
+    setAnswerProgress(startAiProgress(text.length + question.length));
     setAnswerSending(true);
     try {
       const system = buildAnswerSystemPrompt();
@@ -614,7 +622,7 @@ OUTPUT RULES:
     } finally {
       setAnswerSending(false);
     }
-  }, [answerMessages, answerSending, buildAnswerSystemPrompt]);
+  }, [answerMessages, answerSending, buildAnswerSystemPrompt, question]);
 
   const insertAnswerIntoDocument = useCallback((content: string) => {
     if (!editor) return;
@@ -644,6 +652,9 @@ OUTPUT RULES:
     questionAnalysis,
     activeSection,
     generatingSection,
+    analysisProgress,
+    sectionProgress,
+    answerProgress,
     sectionDraft,
     step,
     setStep,
