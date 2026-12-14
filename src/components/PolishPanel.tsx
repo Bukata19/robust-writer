@@ -224,13 +224,18 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
       toast.error('Select some text first');
       return;
     }
+    // Never rewrite only part of a selection: Replace swaps the whole range.
+    if (sel.text.length > POLISH_MAX_CHARS) {
+      toast.error(`That selection is too long to rewrite (max ${POLISH_MAX_CHARS.toLocaleString()} characters). Select a shorter part and try again.`);
+      return;
+    }
     setSelectionInfo(sel);
     setGenerating(true);
     setAlternatives(null);
     try {
       const raw = await callChatJson(
         "You are a writing editor. Rewrite the following text in exactly 3 different ways. Return a JSON array of exactly 3 objects: [{ label: 'Shorter & Clearer', text: string, wordCount: number }, { label: 'More Authoritative', text: string, wordCount: number }, { label: 'More Engaging', text: string, wordCount: number }]. Preserve the core meaning exactly. Return ONLY valid JSON, no other text.",
-        capText(sel.text, POLISH_MAX_CHARS),
+        sel.text,
       );
       const parsed = JSON.parse(extractJson(raw, 'array')) as Alternative[];
       if (!Array.isArray(parsed) || parsed.length !== 3) throw new Error('bad shape');
