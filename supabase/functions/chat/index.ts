@@ -98,7 +98,7 @@ You have full context of the user's document. Help with:
 - Research guidance
 - Answering questions about their content
 
-Be concise, helpful, and academic in tone. Use markdown formatting in your responses.
+Be concise, helpful, and academic in tone. Use markdown formatting in your responses${preset === "polish" ? " unless the task instructions ask for JSON, in which case output only the raw JSON" : ""}.
 
 MATH AND FORMULA FORMATTING (applies to every response, every caller):
 - NEVER use LaTeX notation of any kind — no \\text{}, \\cdot, \\frac{}{}, dollar-sign math delimiters, or any backslash-based formatting, even for chemistry formulas or complex equations.
@@ -176,9 +176,12 @@ MATH AND FORMULA FORMATTING (applies to every response, every caller):
     // temperature, since outline structure and worked answers need determinism
     // rather than the conversational variety casual chat benefits from.
     const isDecoder = preset === "decoder";
-    const primaryModel = isDecoder ? "google/gemini-3.6-flash" : "google/gemini-3-flash-preview";
-    const fallbackModel = isDecoder ? "google/gemini-2.5-flash" : null;
-    const temperature = isDecoder ? 0.2 : undefined;
+    // `polish` needs strict JSON output: low temperature + fallback model.
+    const isPolish = preset === "polish";
+    const isStrict = isDecoder || isPolish;
+    const primaryModel = isStrict ? "google/gemini-3.6-flash" : "google/gemini-3-flash-preview";
+    const fallbackModel = isStrict ? "google/gemini-2.5-flash" : null;
+    const temperature = isStrict ? 0.2 : undefined;
 
     const callModel = (model: string) =>
       fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

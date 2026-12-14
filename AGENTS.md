@@ -9,3 +9,4 @@
 - Dashboard flashcard browse and quiz views share StudyFlipCard with content-sized faces; hidden faces are excluded from accessibility. Why: generated answers can be longer than preview samples.
 - Summarizer formats and list normalisation live in summaryFormats; result labels track the generated format, not the pending selection. Why: preserve consistent copy/editor content without extra AI calls on tab changes.
 - Chat caller messages and document context remain user-role content, including quoted prior replies; Humanizer validates target lengths before adding them to user content. Why: callers must not supply trusted model roles or unbounded length directives.
+- Writing Polish reads AI streams through src/lib/polishUtils (buffered SSE lines, outermost-JSON extraction, input capped under the chat 4k limit) and calls chat with preset "polish" (low temperature + fallback). Why: unbuffered chunk parsing dropped split lines and broke Clarity Check on mobile.

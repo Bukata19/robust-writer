@@ -11,10 +11,10 @@ import {
   ScanText,
   RefreshCw,
   Sparkles,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
+import { createSseCollector, extractJson, capText, wordDiff, POLISH_MAX_CHARS } from '@/lib/polishUtils';
+import { buildFlatText, mapTextRange } from '@/lib/editorPositions';
 
 interface PolishPanelProps {
   editor: Editor | null;
@@ -26,12 +26,14 @@ type IssueType =
   | 'wordy_phrase'
   | 'complex_sentence'
   | 'ambiguous_phrasing'
-  | 'weak_opener';
+  | 'weak_opener'
+  | 'weak_transition';
 
 interface ClarityIssue {
   flagged: string;
   type: IssueType;
   suggestion: string;
+  reason?: string;
 }
 
 interface ClarityResult {
@@ -54,6 +56,7 @@ const ISSUE_LABELS: Record<IssueType, string> = {
   complex_sentence: 'Complex Sentence',
   ambiguous_phrasing: 'Ambiguous Phrasing',
   weak_opener: 'Weak Opener',
+  weak_transition: 'Paragraph Flow',
 };
 
 async function callChatJson(systemPrompt: string, userContent: string): Promise<string> {
@@ -72,6 +75,7 @@ async function callChatJson(systemPrompt: string, userContent: string): Promise<
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userContent },
       ],
+      preset: 'polish',
     }),
   });
 
@@ -79,27 +83,26 @@ async function callChatJson(systemPrompt: string, userContent: string): Promise<
   const reader = resp.body?.getReader();
   if (!reader) throw new Error('No stream');
   const decoder = new TextDecoder();
-  let result = '';
+  const collector = createSseCollector();
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    const chunk = decoder.decode(value, { stream: true });
-    for (const line of chunk.split('\n')) {
-      if (!line.startsWith('data: ') || line.includes('[DONE]')) continue;
-      try {
-        const parsed = JSON.parse(line.slice(6));
-        const content = parsed.choices?.[0]?.delta?.content;
-        if (content) result += content;
-      } catch { /* skip */ }
-    }
+    collector.push(decoder.decode(value, { stream: true }));
   }
+  collector.push(decoder.decode());
+  const result = collector.finish();
   return result;
 }
 
-function extractJson(raw: string): string {
-  const trimmed = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-  return trimmed;
-}
+const DiffView: React.FC<{ before: string; after: string }> = ({ before, after }) => (
+  <p className="text-xs leading-relaxed rounded-md bg-muted/40 p-2">
+    {wordDiff(before, after).map((part, i) =>
+      part.type === 'same' ? <span key={i} className="text-foreground">{part.text}</span>
+      : part.type === 'removed' ? <del key={i} className="text-red-400 line-through decoration-red-400/70">{part.text}</del>
+      : <ins key={i} className="text-emerald-400 no-underline bg-emerald-500/10 rounded-sm">{part.text}</ins>
+    )}
+  </p>
+);
 
 const scoreColor = (score: number) => {
   if (score >= 80) return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
@@ -111,27 +114,13 @@ const IssueCard: React.FC<{
   issue: ClarityIssue;
   onFix: (issue: ClarityIssue) => void;
 }> = ({ issue, onFix }) => {
-  const [expanded, setExpanded] = useState(false);
-  const showExpand = issue.flagged.length > 80;
-  const shown = expanded || !showExpand ? issue.flagged : issue.flagged.slice(0, 80) + '…';
-
   return (
-    <div className="rounded-lg border border-border bg-card/50 p-3 space-y-2">
+    <div className="rounded-lg border border-border bg-card/50 p-3 space-y-2 animate-fade-in">
       <div className="flex items-start justify-between gap-2">
-        <Badge variant="outline" className="text-[10px] shrink-0">{ISSUE_LABELS[issue.type]}</Badge>
+        <Badge variant="outline" className="text-[10px] shrink-0">{ISSUE_LABELS[issue.type] ?? 'Clarity'}</Badge>
       </div>
-      <p className="text-xs text-foreground leading-relaxed">
-        "{shown}"
-        {showExpand && (
-          <button
-            onClick={() => setExpanded(e => !e)}
-            className="ml-1 text-primary inline-flex items-center gap-0.5"
-          >
-            {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
-        )}
-      </p>
-      <p className="text-xs italic text-muted-foreground leading-relaxed">→ {issue.suggestion}</p>
+      {issue.reason && <p className="text-xs text-muted-foreground leading-relaxed">{issue.reason}</p>}
+      <DiffView before={issue.flagged} after={issue.suggestion} />
       <Button size="sm" variant="outline" onClick={() => onFix(issue)} className="w-full h-7 text-xs">
         Fix
       </Button>
@@ -169,10 +158,10 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
     setClarityResult(null);
     try {
       const raw = await callChatJson(
-        "You are a clarity editor. Analyse this academic document and return a JSON object with this exact structure: { score: number (0-100), summary: string (one sentence), issues: [{ flagged: string, type: 'passive_voice'|'wordy_phrase'|'complex_sentence'|'ambiguous_phrasing'|'weak_opener', suggestion: string }] }. Return 5-10 issues maximum. Return ONLY valid JSON, no other text.",
-        text.slice(0, 12000),
+        "You are a clarity editor for student essays. Analyse the document and return a JSON object with this exact structure: { score: number (0-100), summary: string (one plain sentence), issues: [{ flagged: string, type: 'passive_voice'|'wordy_phrase'|'complex_sentence'|'ambiguous_phrasing'|'weak_opener'|'weak_transition', reason: string, suggestion: string }] }. Rules: 'flagged' must be copied EXACTLY, character for character, from the document (one sentence or phrase, never across paragraphs). 'suggestion' is the full replacement for 'flagged' only, keeping meaning, citations and numbers. 'reason' is one short sentence in simple English telling the student what to change and why. Also check paragraph flow: when a paragraph's first sentence jumps to a new idea with no link to the previous paragraph, flag that first sentence as 'weak_transition' and suggest a rewritten version that opens with a clear bridge to the previous idea. Return 5-10 issues maximum. Return ONLY the JSON object, no markdown and no other text.",
+        capText(text, POLISH_MAX_CHARS),
       );
-      const parsed = JSON.parse(extractJson(raw)) as ClarityResult;
+      const parsed = JSON.parse(extractJson(raw, 'object')) as ClarityResult;
       if (typeof parsed.score !== 'number' || !Array.isArray(parsed.issues)) throw new Error('bad shape');
       setClarityResult(parsed);
     } catch {
@@ -182,50 +171,51 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
     }
   };
 
+  const locateIssue = (issue: ClarityIssue) => {
+    if (!editor || !issue.flagged) return null;
+    const { text, posMap } = buildFlatText(editor.state.doc);
+    const idx = text.indexOf(issue.flagged);
+    if (idx === -1) return null;
+    return mapTextRange(posMap, idx, idx + issue.flagged.length);
+  };
+
   const fixIssue = (issue: ClarityIssue) => {
     if (!editor) return;
-    const docText = editor.state.doc.textBetween(0, editor.state.doc.content.size, ' ');
-    const idx = docText.indexOf(issue.flagged);
-    if (idx === -1) {
-      toast.error('Could not locate the phrase in the document');
+    const range = locateIssue(issue);
+    if (!range) {
+      toast.error('Could not find that text — it may have been edited');
       return;
     }
-    // Map plain-text index to doc position by walking the doc
-    let posStart = -1;
-    let posEnd = -1;
-    let acc = 0;
-    editor.state.doc.descendants((node, pos) => {
-      if (posStart !== -1 && posEnd !== -1) return false;
-      if (node.isText) {
-        const t = node.text || '';
-        const localStart = idx - acc;
-        if (posStart === -1 && localStart >= 0 && localStart <= t.length) {
-          posStart = pos + localStart;
-          const remaining = issue.flagged.length - (t.length - localStart);
-          if (remaining <= 0) {
-            posEnd = posStart + issue.flagged.length;
-          }
-        }
-        acc += t.length;
-        if (posStart !== -1 && posEnd === -1 && acc >= idx + issue.flagged.length) {
-          posEnd = pos + (idx + issue.flagged.length - (acc - t.length));
-        }
-      } else if (node.isBlock && acc > 0) {
-        // block separator counts as 1 in textBetween with ' '
-        acc += 1;
-      }
-      return true;
-    });
-    if (posStart === -1 || posEnd === -1) {
-      // Fallback: simple replace via insertContent at selection of found text
-      toast.error('Could not locate the phrase in the document');
-      return;
-    }
-    editor.chain().focus().insertContentAt({ from: posStart, to: posEnd }, issue.suggestion).run();
+    editor.chain().focus().insertContentAt(range, issue.suggestion).run();
     toast.success('Fix applied');
     setClarityResult(prev =>
       prev ? { ...prev, issues: prev.issues.filter(i => i !== issue) } : prev,
     );
+  };
+
+  const fixAll = () => {
+    if (!editor || !clarityResult) return;
+    const located = clarityResult.issues
+      .map(issue => ({ issue, range: locateIssue(issue) }))
+      .filter((x): x is { issue: ClarityIssue; range: { from: number; to: number } } => !!x.range)
+      .sort((a, b) => b.range.from - a.range.from);
+    // Drop overlapping ranges so one fix never corrupts another
+    const safe: typeof located = [];
+    for (const item of located) {
+      const prev = safe[safe.length - 1];
+      if (!prev || item.range.to <= prev.range.from) safe.push(item);
+    }
+    if (safe.length === 0) {
+      toast.error('Could not find these phrases — the text may have changed');
+      return;
+    }
+    let chain = editor.chain().focus();
+    for (const { issue, range } of safe) chain = chain.insertContentAt(range, issue.suggestion);
+    chain.run();
+    const applied = new Set(safe.map(x => x.issue));
+    const skipped = clarityResult.issues.length - applied.size;
+    setClarityResult(prev => prev ? { ...prev, issues: prev.issues.filter(i => !applied.has(i)) } : prev);
+    toast.success(`Applied ${applied.size} fix${applied.size === 1 ? '' : 'es'}${skipped ? ` · ${skipped} need a manual look` : ''}`);
   };
 
   const getAlternatives = async () => {
@@ -240,9 +230,9 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
     try {
       const raw = await callChatJson(
         "You are a writing editor. Rewrite the following text in exactly 3 different ways. Return a JSON array of exactly 3 objects: [{ label: 'Shorter & Clearer', text: string, wordCount: number }, { label: 'More Authoritative', text: string, wordCount: number }, { label: 'More Engaging', text: string, wordCount: number }]. Preserve the core meaning exactly. Return ONLY valid JSON, no other text.",
-        sel.text,
+        capText(sel.text, POLISH_MAX_CHARS),
       );
-      const parsed = JSON.parse(extractJson(raw)) as Alternative[];
+      const parsed = JSON.parse(extractJson(raw, 'array')) as Alternative[];
       if (!Array.isArray(parsed) || parsed.length !== 3) throw new Error('bad shape');
       setAlternatives(parsed);
     } catch {
@@ -337,6 +327,12 @@ const PolishPanel: React.FC<PolishPanelProps> = ({ editor, onClose }) => {
                     <p className="text-xs mt-1 opacity-90">{clarityResult.summary}</p>
                   </div>
 
+                  {clarityResult.issues.length > 1 && (
+                    <Button size="sm" onClick={fixAll} className="w-full h-8 text-xs">
+                      <Wand2 className="w-3.5 h-3.5 mr-1.5" />
+                      Fix all ({clarityResult.issues.length})
+                    </Button>
+                  )}
                   <div className="space-y-2">
                     {clarityResult.issues.map((issue, i) => (
                       <IssueCard key={i} issue={issue} onFix={fixIssue} />
