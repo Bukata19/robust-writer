@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           first_detected?: string
           last_detected?: string
@@ -50,8 +51,8 @@ export type Database = {
           created_at: string
           document_id: string | null
           id: string
-          milestones: Json
-          patterns: Json
+          milestones: NonNullable<Json>
+          patterns: NonNullable<Json>
           session_end: string | null
           session_focus_areas: string[]
           session_start: string
@@ -61,13 +62,14 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          acceptance_rate?: number | null
+          acceptance_rate?: never
           created_at?: string
           document_id?: string | null
           id?: string
-          milestones?: Json
-          patterns?: Json
+          milestones?: NonNullable<Json>
+          patterns?: NonNullable<Json>
           session_end?: string | null
           session_focus_areas?: string[]
           session_start?: string
@@ -78,12 +80,12 @@ export type Database = {
           user_id: string
         }
         Update: {
-          acceptance_rate?: number | null
+          acceptance_rate?: never
           created_at?: string
           document_id?: string | null
           id?: string
-          milestones?: Json
-          patterns?: Json
+          milestones?: NonNullable<Json>
+          patterns?: NonNullable<Json>
           session_end?: string | null
           session_focus_areas?: string[]
           session_start?: string
@@ -115,6 +117,7 @@ export type Database = {
           user_action: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           confidence?: number
@@ -156,6 +159,7 @@ export type Database = {
           source_label: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -191,6 +195,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: Json | null
           created_at?: string
@@ -229,6 +234,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: Json | null
           created_at?: string
@@ -268,6 +274,7 @@ export type Database = {
           user_id: string
           writing_tone: string | null
         }
+        ComputedFields: never
         Insert: {
           academic_level?: string | null
           coach_enabled?: boolean
@@ -298,12 +305,96 @@ export type Database = {
         }
         Relationships: []
       }
+      study_ai_limits: {
+        Row: {
+          requests: number
+          user_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          requests?: number
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          requests?: number
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      study_plans: {
+        Row: {
+          course_name: string
+          created_at: string
+          id: string
+          plan_data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_name: string
+          created_at?: string
+          id?: string
+          plan_data?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_name?: string
+          created_at?: string
+          id?: string
+          plan_data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_tutor_threads: {
+        Row: {
+          context_key: string
+          id: string
+          messages: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          context_key: string
+          id?: string
+          messages?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          context_key?: string
+          id?: string
+          messages?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      append_study_tutor_turn: {
+        Args: {
+          p_context_key: string
+          p_question: string
+          p_reply: string
+          p_turn_id: string
+        }
+        Returns: Json
+      }
+      consume_study_ai_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       doc_type:

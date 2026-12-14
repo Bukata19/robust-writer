@@ -1,7 +1,8 @@
 /** UI estimates only: elapsed time is not measured server progress. */
-export type AiProgressTask = 'rewrite' | 'clarity' | 'summary' | 'flashcards' | 'answer' | 'decoder' | 'outline' | 'section' | 'chat';
+export type AiProgressTask = 'rewrite' | 'clarity' | 'summary' | 'flashcards' | 'answer' | 'decoder' | 'outline' | 'section' | 'chat' | 'study';
 
 export const AI_PROGRESS_LABELS: Record<AiProgressTask, string> = {
+  study: 'Organising your study plan',
   rewrite: 'Rewriting your selection',
   clarity: 'Checking your writing',
   summary: 'Making your summary',
@@ -15,7 +16,7 @@ export const AI_PROGRESS_LABELS: Record<AiProgressTask, string> = {
 
 // Conservative initial estimates, not guarantees or provider telemetry.
 const BASE_SECONDS: Record<AiProgressTask, number> = {
-  rewrite: 18, clarity: 15, summary: 10, flashcards: 15,
+  study: 25, rewrite: 18, clarity: 15, summary: 10, flashcards: 15,
   answer: 15, decoder: 10, outline: 15, section: 20, chat: 10,
 };
 

@@ -28,8 +28,8 @@ const LEVELS: { key: NonNullable<AnswerLevel>; label: string }[] = [
  * (no third copy of that logic) and the request goes through the same
  * decoder-tuned model preset as the in-editor Answer Mode.
  */
-const StandaloneAnswerTool: React.FC = () => {
-  const [input, setInput] = useState('');
+const StandaloneAnswerTool: React.FC<{ initialInput?: string }> = ({ initialInput = '' }) => {
+  const [input, setInput] = useState(initialInput);
   const [level, setLevel] = useState<AnswerLevel>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);

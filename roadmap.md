@@ -10,3 +10,6 @@
 - [x] Fix only the three selected AI security findings; verify role isolation, bounded length targets, deployed requests and independent review.
 - [x] Add shared estimated AI progress to waiting screens without dedicated progress bars; preserve Humanizer.
 - [x] Verify timing, success/error cleanup, phone/desktop appearance and reduced motion.
+
+- [x] Build private Study Planner with document imports, editable smart topics, schedules and calendar export.
+- [x] Add Dashboard tutor and topic bridges; verify schedule rules, private saves and phone/desktop flows.

@@ -38,6 +38,8 @@ import StandaloneHumanizer from '@/components/StandaloneHumanizer';
 import StandaloneAnswerTool from '@/components/StandaloneAnswerTool';
 import StandaloneFlashcards from '@/components/StandaloneFlashcards';
 import StandaloneSummarizer from '@/components/StandaloneSummarizer';
+import StudyPlanner from '@/components/study/StudyPlanner';
+import QuickTutor, { type TutorContext } from '@/components/study/QuickTutor';
 
 import { docTypeConfig, type DocType } from '@/lib/docTypes';
 
@@ -54,6 +56,7 @@ const TOOL_OPTIONS = [
   { id: 'answer' as const, label: 'Answer a Question', icon: BookOpenCheck },
   { id: 'flashcards' as const, label: 'Flashcards', icon: Layers },
   { id: 'summarizer' as const, label: 'Summarizer', icon: ScrollText },
+  { id: 'planner' as const, label: 'Study Planner', icon: Calendar },
 ];
 type SortMode = 'recent' | 'alpha';
 
@@ -185,7 +188,13 @@ const Dashboard: React.FC = () => {
     });
   };
   // Which standalone tool the Tools tab is showing.
-  const [activeTool, setActiveTool] = useState<(typeof TOOL_OPTIONS)[number]['id']>('humanizer');
+  const activeTool = TOOL_OPTIONS.find(t => t.id === searchParams.get('tool'))?.id ?? 'humanizer';
+  const setActiveTool = (tool: (typeof TOOL_OPTIONS)[number]['id']) => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('tool', tool); return next; });
+  const [studySeed, setStudySeed] = useState<{ tool: 'answer' | 'flashcards'; text: string } | null>(null);
+  const [tutorOpen, setTutorOpen] = useState(false);
+  const [tutorContext, setTutorContext] = useState<TutorContext>({ key: 'dashboard', course: 'General study', title: 'Study help', notes: 'Student is using RobAssister study tools. No course notes supplied yet. Explain general concepts; ask for context when needed.' });
+  const bridgeStudy = (tool: 'answer' | 'flashcards', text: string) => { setStudySeed({ tool, text }); setActiveTool(tool); };
+  const openStudyTutor = (context: TutorContext) => { setTutorContext(context); setTutorOpen(true); };
 
 
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -894,15 +903,19 @@ const Dashboard: React.FC = () => {
             </div>
 
             {activeTool === 'humanizer' && <StandaloneHumanizer />}
-            {activeTool === 'answer' && <StandaloneAnswerTool />}
-            {activeTool === 'flashcards' && <StandaloneFlashcards />}
+            {activeTool === 'answer' && <StandaloneAnswerTool initialInput={studySeed?.tool === 'answer' ? studySeed.text : ''} />}
+            {activeTool === 'flashcards' && <StandaloneFlashcards initialInput={studySeed?.tool === 'flashcards' ? studySeed.text : ''} />}
             {activeTool === 'summarizer' && <StandaloneSummarizer />}
+            <div hidden={activeTool !== 'planner'}><StudyPlanner onBridge={bridgeStudy} onTutor={openStudyTutor} /></div>
+            {studySeed && activeTool !== 'planner' && <Button variant="outline" className="mt-4" onClick={() => setActiveTool('planner')}>Back to study plan</Button>}
           </div>
         )}
           </>
         )}
 
       </main>
+      <Button className="fixed bottom-20 sm:bottom-6 right-4 z-30 rounded-full shadow-lg gap-2" onClick={() => setTutorOpen(true)} aria-label="Open Quick Tutor"><Bot className="w-4 h-4" />Quick Tutor</Button>
+      <QuickTutor open={tutorOpen} onOpenChange={setTutorOpen} context={tutorContext} />
 
       {/* ── MOBILE BOTTOM TAB BAR — same activeTab state as the desktop nav.
              glass-panel matches the header so the chrome reads as one system;

@@ -11,3 +11,9 @@
 - Chat caller messages and document context remain user-role content, including quoted prior replies; Humanizer validates target lengths before adding them to user content. Why: callers must not supply trusted model roles or unbounded length directives.
 - Writing Polish reads AI streams through src/lib/polishUtils (buffered SSE lines, outermost-JSON extraction, input capped under the chat 4k limit) and calls chat with preset "polish" (low temperature + fallback). Why: unbuffered chunk parsing dropped split lines and broke Clarity Check on mobile.
 - AI waiting screens without dedicated progress bars share AiProgress and aiProgress estimates; mount only for active requests and never report estimated progress as server completion. Why: honest wait feedback, timer cleanup and consistent reduced-motion styling.
+
+- Study Planner scheduling and ICS export live in studyPlanner; preserve unique session IDs, completed work, prerequisites, daily capacity and explicit overflow. Why: rebalancing must never silently lose learning.
+- Study Planner AI uses the Gateway SDK in its authenticated function; notes and quoted replies stay user-role content, and stream completion is mandatory. Why: prevent role injection and partial-response success.
+- Dashboard study tools accept prefilled inputs without automatic generation; planner stays mounted while tools switch, tutor threads persist privately. Why: preserve study context without surprise AI charges.
+- Tutor exchanges use owner-scoped atomic append with turn deduplication. Why: concurrent tabs must not overwrite saved conversations.
+- PDF imports bundle the PDF.js worker via a URL import and reject unreadable pages. Why: avoid broken worker paths and silently missing source content.

@@ -66,8 +66,8 @@ type Mark = 'correct' | 'incorrect' | undefined;
  * array the List view already uses — no new Edge Function, no new AI call,
  * no persisted state (a fresh quiz session each time Quiz Mode is entered).
  */
-const StandaloneFlashcards: React.FC = () => {
-  const [input, setInput] = useState('');
+const StandaloneFlashcards: React.FC<{ initialInput?: string }> = ({ initialInput = '' }) => {
+  const [input, setInput] = useState(initialInput);
   const [editorModalOpen, setEditorModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
