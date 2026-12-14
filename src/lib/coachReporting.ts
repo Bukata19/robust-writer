@@ -43,7 +43,9 @@ export function computeReport(
   const totals = new Map<string, number>();
   for (const s of sessions) {
     for (const [type, count] of Object.entries(s.patterns ?? {})) {
-      totals.set(type, (totals.get(type) ?? 0) + count);
+      const n = Number(count);
+      if (!Number.isFinite(n) || n < 0) continue;
+      totals.set(type, (totals.get(type) ?? 0) + n);
     }
   }
   const topPatterns = [...totals.entries()]
@@ -59,7 +61,9 @@ export function computeReport(
   for (const s of sessions) {
     const bucket = new Date(s.session_start) < midpoint ? firstHalf : secondHalf;
     for (const [type, count] of Object.entries(s.patterns ?? {})) {
-      bucket.set(type, (bucket.get(type) ?? 0) + count);
+      const n = Number(count);
+      if (!Number.isFinite(n) || n < 0) continue;
+      bucket.set(type, (bucket.get(type) ?? 0) + n);
     }
   }
   const improvements: CoachReport['improvements'] = [];
@@ -152,7 +156,7 @@ export async function downloadPDF(report: CoachReport, filename: string): Promis
     ${report.topPatterns.length > 0 ? `
       <h2 style="font-size:15px;margin:0 0 8px;">Most frequent issues</h2>
       <ul style="font-size:13px;margin:0 0 20px;padding-left:18px;">
-        ${report.topPatterns.map((p) => `<li>${escapeHtml(p.label)} — ${p.count}×</li>`).join('')}
+        ${report.topPatterns.map((p) => `<li>${escapeHtml(p.label)} — ${escapeHtml(String(Math.round(Number(p.count) || 0)))}×</li>`).join('')}
       </ul>` : ''}
     ${report.improvements.length > 0 ? `
       <h2 style="font-size:15px;margin:0 0 8px;">Improved this period</h2>
