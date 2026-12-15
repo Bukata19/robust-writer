@@ -68,6 +68,8 @@ export interface StudySession {
   reviewDay?: number;
   done: boolean;
   needsReview?: boolean;
+  /** Where the student stopped inside the lesson, and their self-check ratings. */
+  progress?: { section: number; ratings: ("got" | "partly" | "missed")[] };
 }
 export interface StudyPlanData {
   settings: StudySettings;
@@ -137,18 +139,20 @@ export function buildStudySchedule(
   const warnings: string[] = [],
     unscheduled: string[] = [];
   const finish = new Map<string, string>();
+  let shortMinutes = 0;
   let cursor = dates[0] ?? settings.exam;
+  /** Fill `amount` minutes using `candidates` in the order given; report what does not fit. */
   const allocate = (
     topic: StudyTopic,
     kind: "learn" | "review",
     amount: number,
-    earliest: string,
+    candidates: string[],
     reviewDay?: number,
   ) => {
     let left = amount,
       end = "";
-    for (const date of dates) {
-      if (date < earliest) continue;
+    for (const date of candidates) {
+      if (!left) break;
       const n = Math.min(left, settings.minutes - (used.get(date) ?? 0));
       if (n <= 0) continue;
       let count = 0;
@@ -167,15 +171,16 @@ export function buildStudySchedule(
       });
       used.set(date, (used.get(date) ?? 0) + n);
       left -= n;
-      end = date;
-      if (!left) break;
+      if (date > end) end = date;
     }
+    shortMinutes += left;
     if (left)
       unscheduled.push(
         `${topic.title}: ${left} minutes of ${kind === "learn" ? "learning" : `day ${reviewDay} review`} do not fit.`,
       );
-    return left ? "" : end || earliest;
+    return left ? "" : end || candidates[0] || settings.exam;
   };
+  const onOrAfter = (date: string) => dates.filter((d) => d >= date);
   for (const t of ordered) {
     const done = sessions.filter(
       (s) => s.topicId === t.id && s.kind === "learn",
@@ -186,13 +191,14 @@ export function buildStudySchedule(
     );
     if (t.prerequisiteIds.some((id) => !finish.has(id))) {
       unscheduled.push(`${t.title}: prerequisite learning does not fit.`);
+      shortMinutes += t.minutes;
       continue;
     }
     const earliest = [cursor, ...t.prerequisiteIds.map((id) => finish.get(id)!)]
       .sort()
       .at(-1)!;
     const end = need
-      ? allocate(t, "learn", need, earliest)
+      ? allocate(t, "learn", need, onOrAfter(earliest))
       : done
           .map((s) => s.date)
           .sort()
@@ -208,21 +214,26 @@ export function buildStudySchedule(
         )
         .reduce((a, s) => a + s.minutes, 0);
       const target = format(addDays(parseISO(end), offset), "yyyy-MM-dd");
-      const effective = target >= settings.exam ? dates.at(-1) : target;
-      if (target >= settings.exam)
-        warnings.push(
-          `${t.title}: day ${offset} review brought forward to fit before the exam.`,
-        );
+      // Prefer the target day or later. If that is full or past the exam, bring the
+      // review forward to the latest free study time after learning finished.
+      const before = sessions.length;
       allocate(
         t,
         "review",
         Math.max(0, (t.difficult ? 25 : 15) - completed),
-        effective ?? settings.exam,
+        [
+          ...onOrAfter(target),
+          ...dates.filter((d) => d >= end && d < target).reverse(),
+        ],
         offset,
       );
+      if (sessions.slice(before).some((s) => s.date < target))
+        warnings.push(
+          `${t.title}: day ${offset} review brought forward to fit before the exam.`,
+        );
     }
     if (extraReview.has(t.id)) {
-      const end = allocate(t, "review", 15, from, 0);
+      const end = allocate(t, "review", 15, onOrAfter(from), 0);
       if (end)
         sessions
           .filter((s) => s.topicId === t.id)
@@ -237,7 +248,7 @@ export function buildStudySchedule(
     for (const t of ordered) {
       const available = settings.minutes - (used.get(final) ?? 0);
       if (available < 10) break;
-      allocate(t, "review", Math.min(15, available), final, 0);
+      allocate(t, "review", Math.min(15, available), [final], 0);
     }
   }
   return {
@@ -250,7 +261,28 @@ export function buildStudySchedule(
     ),
     warnings: [...new Set(warnings)],
     unscheduled,
+    shortMinutes,
   };
+}
+
+/** Smallest daily study time (15-minute steps, max 6 hours) that fits every session, or null. */
+export function suggestDailyMinutes(
+  topics: StudyTopic[],
+  settings: StudySettings,
+  previous: StudySession[] = [],
+  from = settings.start,
+) {
+  for (let m = Math.ceil((settings.minutes + 1) / 15) * 15; m <= 360; m += 15) {
+    const next = { ...settings, minutes: m };
+    if (!scheduleSchema.safeParse(next).success) return null;
+    try {
+      if (!buildStudySchedule(topics, next, previous, from).unscheduled.length)
+        return m;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export function planCalendar(

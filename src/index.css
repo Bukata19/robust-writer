@@ -134,6 +134,18 @@
 }
 
 @layer components {
+  /* Study Planner: one short, consistent entrance for every screen and lesson step. */
+  .study-step {
+    animation: study-step-in 220ms ease-out both;
+  }
+  @keyframes study-step-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .study-step { animation: none; }
+  }
+
   /* ── ONE card treatment, app-wide ──────────────────────────────────────
      Single border, radius and (theme-adaptive) shadow. Use everywhere a
      surface/card is needed so all screens read as one product. */

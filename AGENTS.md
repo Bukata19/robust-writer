@@ -17,3 +17,6 @@
 - Dashboard study tools accept prefilled inputs without automatic generation; planner stays mounted while tools switch, tutor threads persist privately. Why: preserve study context without surprise AI charges.
 - Tutor exchanges use owner-scoped atomic append with turn deduplication. Why: concurrent tabs must not overwrite saved conversations.
 - PDF imports bundle the PDF.js worker via a URL import and reject unreadable pages. Why: avoid broken worker paths and silently missing source content.
+- Study Planner screens come from one `View` value in StudyPlanner (list, creating steps, saved, viewing, rebalance, lesson); saving never changes the screen itself, each caller decides. Why: independent booleans stacked screens and a background save could yank the student elsewhere.
+- Lesson status, "Continue" target, sections and exercises are derived in studyLesson; in-lesson progress and self-check ratings live on each session inside plan_data. Why: no extra tables, and roadmap and lesson can never disagree.
+- Reviews that cannot sit on their target day are brought forward to the latest free study time after learning; the scheduler also reports missing minutes and a daily-minutes suggestion. Why: pinning late reviews to the final day blocked saving for ordinary plans.

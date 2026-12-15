@@ -13,3 +13,6 @@
 
 - [x] Build private Study Planner with document imports, editable smart topics, schedules and calendar export.
 - [x] Add Dashboard tutor and topic bridges; verify schedule rules, private saves and phone/desktop flows.
+
+- [x] Study Planner: one-screen-at-a-time flow, unmissable save-blocked warning, saved confirmation, plan reopens after reload.
+- [x] Study Planner: course roadmap with statuses and Continue, guided lesson room with exercise; verified at 390px and desktop.
