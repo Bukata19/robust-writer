@@ -45,6 +45,7 @@ import EditorPage from "./pages/EditorPage";
 import NotFound from "./pages/NotFound";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import AdminFeedbackPage from "./pages/AdminFeedbackPage";
 
 const queryClient = new QueryClient();
 
@@ -89,6 +90,8 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/editor/:id" element={<ProtectedRoute><EditorPage /></ProtectedRoute>} />
+              {/* Admin-only: the page checks the role and the database enforces it. */}
+              <Route path="/admin" element={<ProtectedRoute><AdminFeedbackPage /></ProtectedRoute>} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="*" element={<NotFound />} />

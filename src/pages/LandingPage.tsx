@@ -4,7 +4,7 @@ import { LogoMark } from '@/components/Logo';
 import ToolPreview from '@/components/landing/ToolPreview';
 import { CONTACT_EMAIL_URL, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import {
-  Bot, Wand2, Target, LayoutTemplate, Save, Lock,
+  Bot, Wand2, Target, LayoutTemplate, CalendarCheck, Sparkles, ScanSearch, Layers,
   PenLine, FlaskConical, BarChart3, File, ChevronDown,
   type LucideIcon,
 } from 'lucide-react';
@@ -26,12 +26,14 @@ const prefersReducedMotion = () =>
 // One "featured" card (spans two columns) + smaller siblings — deliberately
 // asymmetric so the Features section doesn't read like a generic 3×2 grid.
 const FEATURES: { num: string; icon: LucideIcon; title: string; desc: string; featured?: boolean }[] = [
-  { num: '01', icon: Bot, title: 'AI Writing Assistant', desc: 'Ask questions, get suggestions, brainstorm ideas — a personal tutor inside the editor, always one keystroke away.', featured: true },
-  { num: '02', icon: Wand2, title: 'Text Humanizer', desc: 'Turn stiff AI text into natural writing. Subtle, Moderate, or Full intensity.' },
-  { num: '03', icon: Target, title: 'Writing Coach', desc: 'Live feedback on passive voice, wordy phrasing, and weak openers — tuned to your level.' },
-  { num: '04', icon: LayoutTemplate, title: 'Smart Templates', desc: 'Essays, research papers, reports, general docs — pre-scaffolded to skip the blank page.' },
-  { num: '05', icon: Save, title: 'Autosave & Export', desc: 'Autosaved as you type. Export to PDF, DOCX, or TXT in one click.' },
-  { num: '06', icon: Lock, title: 'Secure & Private', desc: 'Row-level security. Your documents belong to you.' },
+  { num: '01', icon: CalendarCheck, title: 'Study Planner & Guided Lessons', desc: 'Drop in your notes or syllabus and pick your exam date. You get a week-by-week plan with revision days built in, short guided lessons with a self-check at the end, and a one-tap Rebalance when you fall behind.', featured: true },
+  { num: '02', icon: Bot, title: 'AI Writing Assistant', desc: 'Ask questions, get suggestions, brainstorm ideas — a personal tutor inside the editor.' },
+  { num: '03', icon: Wand2, title: 'Text Humanizer', desc: 'Turn stiff AI text into natural writing. Subtle, Moderate, or Full intensity.' },
+  { num: '04', icon: Target, title: 'Writing Coach', desc: 'Live feedback on passive voice, wordy phrasing, and weak openers — tuned to your level.' },
+  { num: '05', icon: Sparkles, title: 'Writing Polish & Clarity Check', desc: 'Find the sentences that are hard to follow and tighten your draft before you hand it in.' },
+  { num: '06', icon: ScanSearch, title: 'Assignment Decoder', desc: 'Paste a confusing brief and get what it is really asking, with an outline to start from.' },
+  { num: '07', icon: Layers, title: 'Flashcards & Summarizer', desc: 'Turn notes into flip cards and short summaries, ready for revision.' },
+  { num: '08', icon: LayoutTemplate, title: 'Smart Templates & Export', desc: 'Essays, research papers and reports pre-scaffolded, autosaved, and exported to PDF or DOCX.' },
 ];
 
 // Action-first labels (no "Step 1 / Step 2" filler).
@@ -65,21 +67,21 @@ const TEMPLATE_PREVIEW: Record<PreviewKey, { label: string; icon: LucideIcon; ti
 const PREVIEW_ORDER: PreviewKey[] = ['essay', 'research_paper', 'report', 'general'];
 
 const STATS = [
-  { target: 3, suffix: '+', label: 'AI-Powered Tools' },
+  { target: 8, suffix: '+', label: 'AI & Study Tools' },
   { target: 4, suffix: '+', label: 'Document Types' },
   { target: 100, suffix: '%', label: 'Free to Start' },
 ];
 
 const NAV_LINKS = [
-  { href: '#lp-features', label: 'Features', desc: 'The tools inside the editor' },
+  { href: '#lp-features', label: 'Features', desc: 'Writing tools and the Study Planner' },
   { href: '#lp-how', label: 'How It Works', desc: 'From blank page to draft in three moves' },
   { href: '#lp-templates', label: 'Document Types', desc: 'Preview the real templates you get' },
 ];
 
 const LandingPage: React.FC = () => {
   usePageTitle(
-    'AI Writing Assistant for Students',
-    'Write essays, research papers and reports with AI chat, humanizing, plagiarism checking and smart assignment guidance — free for students.'
+    'AI Writing Assistant & Study Planner for Students',
+    'Write essays, research papers and reports with AI chat, humanizing and writing coaching, then plan your revision with a study planner and guided lessons — free for students.'
   );
 
   const { user, loading } = useAuth();
@@ -278,7 +280,7 @@ const LandingPage: React.FC = () => {
         <div className="lp-hero-content">
           <div className="lp-hero-badge">
             <span className="lp-badge-dot" />
-            AI-POWERED WRITING ASSISTANT
+            AI WRITING & STUDY ASSISTANT
           </div>
           <h1 className="lp-hero-title">
             Write Smarter.<br />
@@ -286,7 +288,7 @@ const LandingPage: React.FC = () => {
             <span className="lp-line-dim">Stay Original.</span>
           </h1>
           <p className="lp-hero-sub">
-            RobAssister is your intelligent writing co-pilot — humanize your text, get live coaching as you write, and AI-guided feedback on essays, research papers, and reports.
+            RobAssister is your writing and study co-pilot — humanize your text, get live coaching on essays and reports, then turn your notes into a revision plan with guided lessons before exam day.
           </p>
           <div className="lp-hero-actions">
             <button type="button" className="lp-btn-primary" onClick={launch} disabled={loading}>
@@ -318,8 +320,8 @@ const LandingPage: React.FC = () => {
       <section className="lp-section" id="lp-features">
         <div className="lp-section-inner">
           <div className="lp-section-tag">Core Features</div>
-          <h2 className="lp-section-title">Everything You Need<br />to Write with Confidence</h2>
-          <p className="lp-section-sub">Built for students who need results. Powerful AI tools inside one clean, distraction-free writing environment.</p>
+          <h2 className="lp-section-title">Everything You Need<br />to Write and Revise</h2>
+          <p className="lp-section-sub">Built for students who need results. Writing tools and exam prep in one clean, distraction-free place.</p>
           <div className="lp-features-asym">
             {FEATURES.map((f) => (
               <div className={`lp-feature-card ${f.featured ? 'lp-feature-featured' : ''}`} key={f.num}>

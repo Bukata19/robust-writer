@@ -16,3 +16,6 @@
 
 - [x] Study Planner: one-screen-at-a-time flow, unmissable save-blocked warning, saved confirmation, plan reopens after reload.
 - [x] Study Planner: course roadmap with statuses and Continue, guided lesson room with exercise; verified at 390px and desktop.
+
+- [x] Feedback form (account menu, Settings, Editor), owner-only inbox at /admin, 5 per hour limit.
+- [x] Landing page advertises Study Planner, Writing Polish, Assignment Decoder, Flashcards & Summarizer.

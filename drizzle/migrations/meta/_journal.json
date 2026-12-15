@@ -29,6 +29,20 @@
       "when": 1797278214875,
       "tag": "0003_append_study_tutor_turn",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797359503086,
+      "tag": "0004_feedback_and_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797359928544,
+      "tag": "0005_feedback_limit_hardening",
+      "breakpoints": true
     }
   ]
 }

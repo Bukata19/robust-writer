@@ -276,9 +276,14 @@
   .lp-root .lp-features-asym { grid-template-columns: 1fr 1fr; }
   .lp-root .lp-feature-featured { grid-column: span 2; grid-row: span 1; }
 }
+@media (max-width: 900px) {
+  /* Featured card takes a full row, so the last of the seven others fills its row too. */
+  .lp-root .lp-feature-card:last-child { grid-column: span 2; }
+}
 @media (max-width: 560px) {
   .lp-root .lp-features-asym { grid-template-columns: 1fr; }
-  .lp-root .lp-feature-featured { grid-column: span 1; }
+  .lp-root .lp-feature-featured,
+  .lp-root .lp-feature-card:last-child { grid-column: span 1; }
 }
 .lp-root .lp-feature-card { background: var(--lp-black); padding: 2rem; position: relative; overflow: hidden; opacity: 0; transform: translateY(24px); transition: opacity 0.35s, transform 0.35s, background 0.3s; }
 .lp-root .lp-feature-card.lp-visible { opacity: 1; transform: translateY(0); }

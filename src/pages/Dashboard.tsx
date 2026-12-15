@@ -9,6 +9,8 @@ import { hasUnseenUpdate } from '@/data/whatsNew';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import SettingsDrawer from '@/components/SettingsDrawer';
+import FeedbackDialog from '@/components/feedback/FeedbackDialog';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import InstallPrompt from '@/components/InstallPrompt';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
 import OfflineBadge from '@/components/OfflineBadge';
@@ -29,7 +31,7 @@ import {
   Trash2, Clock, Settings, Bot,
   Search, Calendar, SortAsc,
   ChevronRight, Pencil, Check, X,
-  LogOut, Sparkles, FileStack, AlarmClock, Plus,
+  LogOut, MessageSquareHeart, ShieldCheck, Sparkles, FileStack, AlarmClock, Plus,
   Home, FolderOpen, Wrench, Wand2, BookOpenCheck,
   FlaskConical, Library, Presentation, NotebookPen,
   Layers, ScrollText,
@@ -203,6 +205,8 @@ const Dashboard: React.FC = () => {
   const [filterType, setFilterType] = useState<DocType | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortMode>('recent');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const { isAdmin } = useIsAdmin();
 
   // Passive "What's New" dot on the settings gear. Re-checked whenever the
   // drawer closes so viewing the What's New section clears it without a
@@ -444,6 +448,17 @@ const Dashboard: React.FC = () => {
                   <Settings className="w-4 h-4 mr-2" />
                   Settings
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFeedbackOpen(true)} className="cursor-pointer">
+                  <MessageSquareHeart className="w-4 h-4 mr-2" />
+                  Feedback & ideas
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer">
+                    <ShieldCheck className="w-4 h-4 mr-2" />
+                    Feedback inbox
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => signOut()}
                   className="cursor-pointer text-destructive focus:text-destructive"
@@ -946,6 +961,12 @@ const Dashboard: React.FC = () => {
       </nav>
 
       <SettingsDrawer open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <FeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        sourcePage={`dashboard/${activeTab}${activeTab === 'tools' ? `/${activeTool}` : ''}`}
+        defaultTool={activeTab === 'tools' && activeTool === 'planner' ? 'study_planner' : 'general'}
+      />
       <OnboardingModal open={onboardingOpen} onOpenChange={setOnboardingOpen} />
       <InstallPrompt />
     </div>

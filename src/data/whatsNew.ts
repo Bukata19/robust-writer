@@ -16,6 +16,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: 'feedback-form',
+    date: '2026-12-15',
+    title: 'Tell us what to build next',
+    description:
+      'There is now a feedback form in your account menu, in Settings under Help & Support, and in the editor menu. Share an idea, report something broken, or tell us what to improve.',
+  },
+  {
     id: 'answer-final-first',
     date: '2026-11-25',
     title: 'Answers now show the result first',

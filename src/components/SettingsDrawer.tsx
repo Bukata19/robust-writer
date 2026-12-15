@@ -33,6 +33,7 @@ import {
   Brain,
   Mail,
   MessageCircle,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -47,6 +48,7 @@ import {
   WRITING_TONES,
   FIELDS_OF_STUDY,
 } from '@/components/onboarding/OnboardingModal';
+import FeedbackDialog from '@/components/feedback/FeedbackDialog';
 import { CONTACT_EMAIL, CONTACT_EMAIL_URL, CONTACT_WHATSAPP_DISPLAY, CONTACT_WHATSAPP_URL } from '@/lib/contact';
 import { CUSTOM_INSTRUCTIONS_MAX } from '@/contexts/AuthContext';
 import { DASHBOARD_TOUR_KEY, EDITOR_TOUR_KEY } from '@/hooks/useIntroTour';
@@ -115,6 +117,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ open, onOpenChange }) =
   const coach = useCoach();
 
   const [query, setQuery] = useState('');
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>(SECTIONS[0].id);
 
   // Text drafts for profile fields — committed on blur so typing isn't
@@ -687,6 +690,13 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ open, onOpenChange }) =
         render: () => (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">Questions, bugs or feedback? Reach us directly.</p>
+            {/* Close settings first so the feedback form never opens on top of this panel. */}
+            <Button
+              variant="outline" size="sm" className="w-full justify-start"
+              onClick={() => { onOpenChange(false); setFeedbackOpen(true); }}
+            >
+              <MessageSquareHeart className="mr-2 h-3.5 w-3.5" /> Send feedback or an idea
+            </Button>
             <Button asChild variant="outline" size="sm" className="w-full justify-start">
               <a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="mr-2 h-3.5 w-3.5" /> WhatsApp · {CONTACT_WHATSAPP_DISPLAY}
@@ -714,6 +724,8 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ open, onOpenChange }) =
     (field.keywords?.toLowerCase().includes(normalizedQuery) ?? false);
 
   return (
+    <>
+    <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} sourcePage="settings" />
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
@@ -816,6 +828,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ open, onOpenChange }) =
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 };
 

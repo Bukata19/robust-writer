@@ -83,6 +83,7 @@ import {
   Lightbulb,
   MoreHorizontal,
   Library,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { useWritingCoach } from '@/hooks/useWritingCoach';
 import { useAssignmentContext } from '@/hooks/useAssignmentContext';
@@ -94,6 +95,7 @@ import SectionTip from '@/components/AssignmentDecoder/SectionTip';
 import { useAssignmentDecoder } from '@/hooks/useAssignmentDecoder';
 import PagedCanvas from '@/components/PagedCanvas';
 import SettingsDrawer from '@/components/SettingsDrawer';
+import FeedbackDialog from '@/components/feedback/FeedbackDialog';
 import type { Json } from '@/integrations/supabase/types';
 
 // TipTap
@@ -392,6 +394,7 @@ const EditorPage: React.FC = () => {
   // Focus mode
   const [focusMode, setFocusMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Humanizer
   const [humanizerIntensity, setHumanizerIntensity] = useState(settings.defaultHumanizerIntensity);
@@ -1820,6 +1823,9 @@ const formatButtons = editor ? (
             <DropdownMenuItem onClick={() => setSettingsOpen(true)} data-intro-id="settings-btn">
               <Settings className="w-4 h-4 mr-2" /> Settings
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setFeedbackOpen(true)}>
+              <MessageSquareHeart className="w-4 h-4 mr-2" /> Send feedback
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -1899,6 +1905,7 @@ const formatButtons = editor ? (
       )}
 
       <SettingsDrawer open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} sourcePage="editor" defaultTool="editor" />
 
       {/* Main content area */}
       <div className={`flex flex-1 overflow-hidden ${focusMode ? 'pt-14' : ''}`}>
