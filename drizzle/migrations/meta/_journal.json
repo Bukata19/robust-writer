@@ -43,6 +43,13 @@
       "when": 1797359928544,
       "tag": "0005_feedback_limit_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797361099381,
+      "tag": "0006_has_role_own_account_only",
+      "breakpoints": true
     }
   ]
 }
