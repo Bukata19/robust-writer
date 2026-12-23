@@ -50,6 +50,13 @@
       "when": 1797361099381,
       "tag": "0006_has_role_own_account_only",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798052692569,
+      "tag": "0007_sources_versions_parent_ownership",
+      "breakpoints": true
     }
   ]
 }
