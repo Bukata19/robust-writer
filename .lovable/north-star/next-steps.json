@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "run_id": "01a2c268-66bb-760f-881a-eeee70fdeefc",
+  "refreshed_at": "2026-12-29T15:28:32.603348056Z",
+  "nudged_at": "2026-12-29T15:13:42.453Z",
+  "title": "Next steps toward assignments students can hand in",
+  "period": "December 22 to 29, 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 27
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "clear-writing-when-session-ends",
+      "lane": "polish",
+      "title": "Clear saved writing when a session ends",
+      "status": "open",
+      "problem": "Students on shared computers can leave their writing behind",
+      "cause": "When \"Remember me\" is off and the tab is closed, or a session expires, offline copies and drafts stay on the device for the next person.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Clear writing on sign-out",
+      "change": "Clear offline copies and drafts whenever a session really ends, so the next person sees none.",
+      "message": "Clear the saved offline copies and drafts on this device whenever a session actually ends (tab closed with Remember me off, or the session expired), not only when someone taps Sign out. Step clear-writing-when-session-ends in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code finding K2GEKFCIRPU3M6NP, files src/contexts/AuthContext.tsx and src/pages/EditorPage.tsx. Fix: centralize account-owned storage cleanup and invoke it for actual session termination and account changes, not for ordinary reloads. Checked in the code: signOut() clears offline docs, local drafts, coach sessions and decoder state, but the beforeunload path for Remember me off calls the auth sign-out directly and the SIGNED_OUT listener only updates state and shows a toast, so neither clears them. Students often write on school and library computers."
+    },
+    {
+      "id": "word-export-keeps-lists",
+      "lane": "polish",
+      "title": "Fix Word downloads of numbered lists and alignment",
+      "status": "open",
+      "problem": "Students with numbered lists get a broken Word file",
+      "cause": "\"Export as DOCX\" writes numbered lists with no numbering set up, so Word flags the file as damaged; centred text and quotes are lost too.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Documents exported each week",
+        "window_days": 14
+      },
+      "cta": "Fix Word downloads",
+      "change": "Make Export as DOCX keep numbered lists, alignment and quotes, so the file opens as written.",
+      "message": "Make Export as DOCX keep numbered lists, text alignment and quotes, so the Word file opens cleanly and looks like the editor. Today numbered lists produce a file Word reports as damaged. Step word-export-keeps-lists in .lovable/north-star/next-steps.json.",
+      "context": "exportToDocx in src/pages/EditorPage.tsx gives ordered-list paragraphs numbering reference 'default-numbering' but the Document has no numbering config; with docx 9.6.1 this writes numId \"{default-numbering-0}\" into word/document.xml, which is not a valid number (checked by generating a file). It also ignores textAlign (the toolbar offers alignment), drops blockquote, codeBlock and horizontalRule nodes, flattens nested lists and loses bold/italic inside list items. PDF export is unaffected. Verify by exporting a document with each of these and opening the file."
+    },
+    {
+      "id": "list-on-ai-tool-directories",
+      "lane": "reach",
+      "title": "List the app on free AI tool directories",
+      "status": "open",
+      "why": "27 visits in the last 7 days, down from 77 the 7 days before; 19 came direct and 8 from the Android app.",
+      "problem": "Few students find the app: 27 visits this week",
+      "cause": "Visits come only from people who type the address or open the Android app, so students looking for writing help never come across it.",
+      "kind": "change",
+      "source": "growth",
+      "target": {
+        "metric": "Documents exported each week",
+        "window_days": 28
+      },
+      "cta": "List on AI directories",
+      "change": "Submit one listing with a tagline, description and screenshots to free AI tool directories.",
+      "message": "Help me list the app on free AI tool directories with one set of listing text and screenshots. It had 27 visits in the last 7 days, all direct or from the Android app. Step list-on-ai-tool-directories in .lovable/north-star/next-steps.json.",
+      "context": "Visits 2026-12-22 to 2026-12-29: 27 (77 the 7 days before), no bot visits; sources: direct 19, Android app 8. Use the marketing skill."
+    },
+    {
+      "id": "home-page-video",
+      "lane": "reach",
+      "title": "Add a short video of the editor to the home page",
+      "status": "open",
+      "why": "16 of 27 visits this week opened the home page, which has no video.",
+      "problem": "Home page visitors can't see the app at work before signing up",
+      "cause": "The home page has no video showing an assignment going from draft to polished text to a downloaded file.",
+      "kind": "feature",
+      "source": "video",
+      "target": {
+        "metric": "Documents exported each week",
+        "window_days": 28
+      },
+      "cta": "Make a home page video",
+      "change": "Put a short video of a draft being polished and exported near the top of the home page.",
+      "message": "Make a short video of a student's draft being polished and exported, and put it near the top of the home page. 16 of 27 visits this week opened the home page. Step home-page-video in .lovable/north-star/next-steps.json.",
+      "context": "16 of 27 visits (2026-12-22 to 2026-12-29) opened the home page; no video element on the landing page. Use the video-router skill; a video spends credits."
+    },
+    {
+      "id": "connect-custom-domain",
+      "lane": "reach",
+      "title": "Connect a paid custom domain as the app's address",
+      "status": "open",
+      "problem": "Students see a temporary-looking address when they visit",
+      "cause": "The app lives only on its lovable.app address, which is hard to remember and to share between classmates.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Connect a custom domain",
+      "change": "Buy or connect a domain in the project settings, so students can type and share a short address.",
+      "message": "Help me connect a custom domain as the app's address; ask me whether I already own one. Step connect-custom-domain in .lovable/north-star/next-steps.json.",
+      "context": "The plan includes custom domains and none is connected. Marketing plan action 1, still to do. Buying a domain costs money beyond credits."
+    },
+    {
+      "id": "count-exported-documents",
+      "lane": "measurement",
+      "title": "See how many documents students export each week",
+      "status": "open",
+      "problem": "You can't see how many assignments get downloaded each week",
+      "cause": "A PDF or Word download leaves no record, so the goal's own number can't be read and no step can be judged by it.",
+      "kind": "instrumentation",
+      "source": "code",
+      "target": {
+        "metric": "Documents exported each week",
+        "window_days": 14
+      },
+      "cta": "Count weekly downloads",
+      "change": "Record each finished PDF or Word download, so the weekly count of exported documents shows.",
+      "message": "Record each PDF or Word download that finishes, so I can see how many documents are exported each week. Step count-exported-documents in .lovable/north-star/next-steps.json.",
+      "context": "No custom events recorded and none in the code; exports are not saved. In 7 days, editor menu items got 3 clicks in 2 visits, which cannot be told apart from Version History or Focus Mode and do not show a finished download. Mark the event after the file is saved in exportToPdf and exportToDocx, with the format as a property. Use the user-app-events-instrumentation skill."
+    }
+  ]
+}
